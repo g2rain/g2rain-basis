@@ -90,9 +90,9 @@ public final class OpenApiDocSplitter {
     public static List<SplitResult> split(String documentJson) {
         Asserts.isTrue(Strings.isNotBlank(documentJson), SystemErrorCode.PARAM_REQUIRED, "document");
 
-        // JsonCodec 非法 JSON 会抛 BusinessException
-        JsonNode root = CODEC.str2node(documentJson);
-        Asserts.isTrue(Objects.nonNull(root) && root.isObject(), SystemErrorCode.PARAM_VAL_INVALID, "document");
+        // 已确认非空白；非法 JSON 由 parse 抛出
+        JsonNode root = CODEC.parse(documentJson);
+        Asserts.isTrue(root.isObject(), SystemErrorCode.PARAM_VAL_INVALID, "document");
 
         ObjectNode rootObj = (ObjectNode) root;
         JsonNode pathsNode = rootObj.get("paths");
