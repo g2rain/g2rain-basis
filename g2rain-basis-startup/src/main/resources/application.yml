@@ -11,8 +11,8 @@ spring:
     active: ${SPRING_PROFILES_ACTIVE:dev}
   servlet:
     multipart:
-      max-file-size: 10MB     # 单文件最大大小
-      max-request-size: 10MB  # 总请求大小
+      max-file-size: 10MB     # 与 g2rain.basis.file.max-size 保持一致
+      max-request-size: 10MB  # 与 g2rain.basis.file.max-size 保持一致
 
   cloud:
     # http://192.168.1.20:8080/index.html#/register
@@ -93,3 +93,18 @@ g2rain:
         max-department-disable-ratio: 0.3
         block-incomplete-snapshot: true
         block-empty-snapshot-when-existing: true
+    file:
+      storage:
+        default-platform: local-main
+        local:
+          - platform: local-main
+            root: ./data/files
+      max-size: 10MB
+      link-ttl: 1h
+      public-max-age: 7d
+      base-url: /basis
+      max-batch: 200
+      multipart:
+        max-size: 2GB
+        part-size: 5MB
+        ttl: 24h

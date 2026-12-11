@@ -17,6 +17,7 @@ import com.g2rain.basis.enums.EntryStatus;
 import com.g2rain.basis.enums.OrganStatus;
 import com.g2rain.basis.service.AnonymousEntryService;
 import com.g2rain.basis.service.SessionPermSyncService;
+import com.g2rain.basis.utils.BasisUtils;
 import com.g2rain.basis.vo.AnonymousEntryVo;
 import com.g2rain.basis.vo.OrganVo;
 import com.g2rain.common.enums.SessionType;
@@ -37,7 +38,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
-import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
@@ -60,10 +60,6 @@ public class AnonymousEntryServiceImpl implements AnonymousEntryService {
      * 接入码随机部分长度：62^22 ≈ 2^131，不低于 128 bit 熵
      */
     private static final int KEY_LENGTH = 22;
-
-    private static final String BASE62 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
-
-    private static final SecureRandom RANDOM = new SecureRandom();
 
     @Resource(name = "anonymousEntryDao")
     private AnonymousEntryDao anonymousEntryDao;
@@ -215,11 +211,6 @@ public class AnonymousEntryServiceImpl implements AnonymousEntryService {
     }
 
     private static String generateKey() {
-        StringBuilder key = new StringBuilder(KEY_PREFIX.length() + KEY_LENGTH).append(KEY_PREFIX);
-        for (int i = 0; i < KEY_LENGTH; i++) {
-            key.append(BASE62.charAt(RANDOM.nextInt(BASE62.length())));
-        }
-
-        return key.toString();
+        return BasisUtils.randomKey(KEY_PREFIX, KEY_LENGTH);
     }
 }

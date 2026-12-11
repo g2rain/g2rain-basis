@@ -34,6 +34,7 @@ G2rain（谷雨）是面向企业的开源智能体平台，连接模型、知�
 | 权限治理 | `Role`、`ControlDomain`、`ControlUnit` | 组合角色、能力与资源关系，聚合主体权限。 |
 | 身份提供方 | `PassportIdpBinding`、`IdpEnterpriseOrgan`、`IdpEnterpriseApplicationAuthorization` | 管理外部主体绑定、企业映射和企业应用授权。 |
 | 平台治理 | `AuditEvent`、`ServiceRegistry`、`PersonalStaticAccessToken` | 支撑审计、服务登记和静态访问令牌。 |
+| 文件库 | `FileObject` | 统一存取上传与生成文件，支持公开/授权访问与分片上传。 |
 
 ## 认证与服务访问
 

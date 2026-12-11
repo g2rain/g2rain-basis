@@ -33,6 +33,10 @@ Nacos discovery group 固定为 `g2rain`，配置 group 默认为应用名 `g2ra
 
 `g2rain.basis.idp-sync.safety` 控制成员删除比例、部门停用比例以及不完整/空快照的阻断策略。调整阈值属于高风险变更，应结合真实租户规模、同步测试和回滚方案审查。
 
+## 文件库
+
+`g2rain.basis.file.storage` 按实例配置存储（`default-platform` + `local` 列表）；`g2rain.basis.file` 控制单文件与分片上限、授权链接与公开缓存、签名密钥和对外地址前缀。明细见[文件库](../design/file-library.md)。`sign-key` 与本地根目录须由配置中心或环境下发，勿写入仓库。
+
 ## 敏感信息
 
 - Nacos、数据库、Redis、Kafka 和 IdP 凭证应由环境变量、Secret 或配置中心提供。

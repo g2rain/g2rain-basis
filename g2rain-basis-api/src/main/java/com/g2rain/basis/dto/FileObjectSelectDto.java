@@ -1,0 +1,90 @@
+package com.g2rain.basis.dto;
+
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import com.g2rain.common.model.BaseSelectListDto;
+import io.swagger.v3.oas.annotations.media.Schema;
+
+
+/**
+ * 文件库查询入参DTO
+ * 用于FileObjectDao.selectList方法的条件筛选
+ * 表名: file_object
+ *
+ * @author G2rain Generator
+ */
+@Setter
+@Getter
+@NoArgsConstructor
+@EqualsAndHashCode(callSuper = true)
+@Schema(description = "文件库查询入参 DTO")
+public class FileObjectSelectDto extends BaseSelectListDto {
+
+    /**
+     * 机构标识（租户机构）
+     */
+    @Schema(description = "机构标识（租户机构）")
+    private Long organId;
+
+    /**
+     * 上传或生成该文件的用户；系统产生时为空
+     */
+    @Schema(description = "上传或生成该文件的用户；系统产生时为空")
+    private Long userId;
+
+    /**
+     * 访问标识（fo_ 前缀 + base62 随机串，不可枚举，区分大小写）
+     */
+    @Schema(description = "访问标识（fo_ 前缀 + base62 随机串，不可枚举，区分大小写）")
+    private String fileKey;
+
+    /**
+     * 文件名（含扩展名）
+     */
+    @Schema(description = "文件名（含扩展名）")
+    private String name;
+
+    /**
+     * 按内容识别的 MIME 类型
+     */
+    @Schema(description = "按内容识别的 MIME 类型")
+    private String contentType;
+
+    /**
+     * 字节数
+     */
+    @Schema(description = "字节数")
+    private Long size;
+
+    /**
+     * 内容摘要（十六进制）
+     */
+    @Schema(description = "内容摘要（十六进制）")
+    private String sha256;
+
+    /**
+     * 存储实例名（配置中的 platform）
+     */
+    @Schema(description = "存储实例名（配置中的 platform）")
+    private String storage;
+
+    /**
+     * 存储内的相对路径
+     */
+    @Schema(description = "存储内的相对路径")
+    private String storagePath;
+
+    /**
+     * 公开标识[0:否, 1:是]；公开后可经公开地址免登录访问
+     */
+    @Schema(description = "公开标识[0:否, 1:是]；公开后可经公开地址免登录访问")
+    private Byte publicFlag;
+
+    /**
+     * 来源[UPLOAD:上传, GENERATED:生成]
+     */
+    @Schema(description = "来源[UPLOAD:上传, GENERATED:生成]")
+    private String source;
+}

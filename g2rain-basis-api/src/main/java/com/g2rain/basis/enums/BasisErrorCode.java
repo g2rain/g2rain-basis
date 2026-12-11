@@ -272,7 +272,31 @@ public enum BasisErrorCode implements ErrorCode {
     ANONYMOUS_ENTRY_UNAVAILABLE("basis.40081", ErrorKind.FAILED_PRECONDITION, "接入码不可用"),
 
     @Schema(description = "CUSTOMER_DOMAIN_UNIT_SCOPE_ILLEGAL")
-    CUSTOMER_DOMAIN_UNIT_SCOPE_ILLEGAL("basis.40082", ErrorKind.INVALID_ARGUMENT, "客户交付范围只能关联客户功能或永久功能");
+    CUSTOMER_DOMAIN_UNIT_SCOPE_ILLEGAL("basis.40082", ErrorKind.INVALID_ARGUMENT, "客户交付范围只能关联客户功能或永久功能"),
+
+    @Schema(description = "FILE_NOT_FOUND")
+    FILE_NOT_FOUND("basis.40083", ErrorKind.NOT_FOUND, "文件不存在"),
+
+    @Schema(description = "FILE_TOO_LARGE")
+    FILE_TOO_LARGE("basis.40084", ErrorKind.PAYLOAD_TOO_LARGE, "文件超过 {0:max}"),
+
+    @Schema(description = "FILE_MULTIPART_UNSUPPORTED")
+    FILE_MULTIPART_UNSUPPORTED("basis.40085", ErrorKind.FAILED_PRECONDITION, "当前存储不支持分片上传"),
+
+    @Schema(description = "FILE_LINK_INVALID")
+    FILE_LINK_INVALID("basis.40086", ErrorKind.PERMISSION_DENIED, "链接无效或已过期"),
+
+    @Schema(description = "FILE_SIGN_KEY_MISSING")
+    FILE_SIGN_KEY_MISSING("basis.40087", ErrorKind.FAILED_PRECONDITION, "未配置文件链接签名密钥"),
+
+    @Schema(description = "FILE_UPLOAD_INVALID")
+    FILE_UPLOAD_INVALID("basis.40088", ErrorKind.PERMISSION_DENIED, "上传凭证无效或已过期"),
+
+    @Schema(description = "FILE_PART_INVALID")
+    FILE_PART_INVALID("basis.40089", ErrorKind.INVALID_ARGUMENT, "分片不合法"),
+
+    @Schema(description = "FILE_STORAGE_FAILED")
+    FILE_STORAGE_FAILED("basis.50206", ErrorKind.INTERNAL, "文件存储读写失败");
 
     private final String code;
 

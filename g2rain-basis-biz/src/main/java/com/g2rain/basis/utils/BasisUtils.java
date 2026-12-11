@@ -71,6 +71,11 @@ public final class BasisUtils {
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     /**
+     * base62 字符集（数字 + 大小写字母）。
+     */
+    private static final String BASE62 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+
+    /**
      * 访问令牌有效期（秒级）。
      * <p>
      * 控制 Access Token 的过期时间，超过时间需要重新获取。
@@ -136,6 +141,21 @@ public final class BasisUtils {
      * Base64 MIME 编码器：每 64 字符换行，符合 PEM 规范
      */
     private static final Base64.Encoder BASE64_MIME_ENCODER = Base64.getMimeEncoder(64, new byte[]{'\n'});
+
+    /**
+     * 生成带前缀的 base62 随机标识。
+     *
+     * @param prefix 前缀（如 {@code fo_}、{@code ek_}）
+     * @param length 随机部分长度
+     * @return 前缀 + base62 随机串
+     */
+    public static String randomKey(String prefix, int length) {
+        StringBuilder key = new StringBuilder(prefix.length() + length).append(prefix);
+        for (int i = 0; i < length; i++) {
+            key.append(BASE62.charAt(SECURE_RANDOM.nextInt(BASE62.length())));
+        }
+        return key.toString();
+    }
 
     /**
      * 对 UTF-8 字符串计算 SHA-256，返回小写十六进制字符串。
