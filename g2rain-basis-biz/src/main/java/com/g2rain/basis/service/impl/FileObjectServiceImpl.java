@@ -320,7 +320,7 @@ public class FileObjectServiceImpl implements FileObjectService {
         if (size > maxSize.toBytes()) {
             throw new BusinessException(BasisErrorCode.FILE_TOO_LARGE, maxSize.toString());
         }
-        Long organId = resolveOrganId(null);
+        Long organId = resolveOrganId(dto.getOrganId());
         Long userId = PrincipalContextHolder.getUserId();
         String fileKey = BasisUtils.randomKey(FILE_KEY_PREFIX, FILE_KEY_LENGTH);
         String storagePath = buildStoragePath(organId, fileKey);

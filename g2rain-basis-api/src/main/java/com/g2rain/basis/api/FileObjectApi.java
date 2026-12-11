@@ -166,8 +166,8 @@ public interface FileObjectApi {
      */
     @PostMapping(value = "/multipart/part", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "上传分片", description = "分片号从 1 开始，同号重传覆盖")
-    Result<Integer> uploadPart(@RequestPart("uploadToken") String uploadToken,
-                               @RequestPart("partNumber") Integer partNumber,
+    Result<Integer> uploadPart(@RequestParam("uploadToken") String uploadToken,
+                               @RequestParam("partNumber") Integer partNumber,
                                @RequestPart("file") MultipartFile file);
 
     /**

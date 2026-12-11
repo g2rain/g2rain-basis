@@ -21,11 +21,14 @@ import lombok.Setter;
 public class FileUploadInitDto {
 
     @NotBlank
-    @Schema(description = "文件名（含扩展名）", requiredMode = Schema.RequiredMode.REQUIRED, example = "report.pdf")
+    @Schema(description = "文件名（含扩展名）", example = "report.pdf")
     private String name;
 
     @NotNull
     @Positive
-    @Schema(description = "文件总字节数", requiredMode = Schema.RequiredMode.REQUIRED, example = "10485760")
+    @Schema(description = "文件总字节数", example = "10485760")
     private Long size;
+
+    @Schema(description = "所属机构；仅平台管理组织代其他机构上传时填写")
+    private Long organId;
 }
