@@ -128,11 +128,11 @@ public interface LoginTokenService {
     /**
      * 按机构、用户与应用复核受信身份（只读，不缓存）。
      *
-     * @param organId         身份锚点机构 ID
-     * @param userId          身份锚点用户 ID
-     * @param applicationCode 应用编码
+     * @param organId       身份锚点机构 ID
+     * @param userId        身份锚点用户 ID
+     * @param applicationId 身份锚点应用 ID
      * @return 用户受信身份
      * @throws BusinessException 用户不存在、机构不符、通行证冻结、机构停用或应用未授权时抛出
      */
-    UserPrincipalVo resolvePrincipal(Long organId, Long userId, String applicationCode);
+    UserPrincipalVo resolvePrincipal(Long organId, Long userId, Long applicationId);
 }

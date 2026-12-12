@@ -28,9 +28,9 @@ public interface UserInternalApi {
     /**
      * 按机构、用户与应用复核受信身份（仅后端调用）。
      *
-     * @param organId         身份锚点机构 ID
-     * @param userId          身份锚点用户 ID
-     * @param applicationCode 应用编码（授权复核与 applicationId）
+     * @param organId       身份锚点机构 ID
+     * @param userId        身份锚点用户 ID
+     * @param applicationId 身份锚点应用 ID（授权复核）
      * @return 用户受信身份
      */
     @GetMapping("/principal")
@@ -38,6 +38,6 @@ public interface UserInternalApi {
     Result<UserPrincipalVo> principal(
         @Parameter(description = "机构 ID") @RequestParam Long organId,
         @Parameter(description = "用户 ID") @RequestParam Long userId,
-        @Parameter(description = "应用编码") @RequestParam String applicationCode
+        @Parameter(description = "应用 ID") @RequestParam Long applicationId
     );
 }

@@ -423,8 +423,9 @@ public class LoginTokenServiceImpl implements LoginTokenService {
      * 按机构、用户与应用复核受信身份。
      */
     @Override
-    public UserPrincipalVo resolvePrincipal(Long organId, Long userId, String applicationCode) {
-        ApplicationVo application = requireApplication(applicationCode);
+    public UserPrincipalVo resolvePrincipal(Long organId, Long userId, Long applicationId) {
+        ApplicationVo application = applicationService.selectOne(applicationId);
+        Asserts.isTrue(Objects.nonNull(application), SystemErrorCode.UNAUTHORIZED, applicationId);
 
         UserVo user = userService.selectByIdWithoutIsolation(userId);
         Asserts.isTrue(Objects.nonNull(user) && Objects.equals(organId, user.getOrganId()),

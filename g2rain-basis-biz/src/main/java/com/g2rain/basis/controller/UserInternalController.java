@@ -35,8 +35,8 @@ public class UserInternalController implements UserInternalApi {
     }
 
     @Override
-    public Result<UserPrincipalVo> principal(Long organId, Long userId, String applicationCode) {
+    public Result<UserPrincipalVo> principal(Long organId, Long userId, Long applicationId) {
         Asserts.isTrue(PrincipalContextHolder.isBackEnd(), SystemErrorCode.UNAUTHORIZED, "principal");
-        return Result.success(loginTokenService.resolvePrincipal(organId, userId, applicationCode));
+        return Result.success(loginTokenService.resolvePrincipal(organId, userId, applicationId));
     }
 }

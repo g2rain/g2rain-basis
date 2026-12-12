@@ -15,6 +15,7 @@ import com.g2rain.basis.vo.UserVo;
 import com.g2rain.common.enums.OrganType;
 import com.g2rain.common.enums.SessionType;
 import com.g2rain.common.exception.BusinessException;
+import com.g2rain.common.exception.SystemErrorCode;
 import com.g2rain.common.web.BasePrincipal;
 import com.g2rain.common.web.PrincipalEnricher;
 import org.junit.jupiter.api.BeforeEach;
@@ -81,7 +82,7 @@ class LoginTokenServiceImplResolvePrincipalTest {
         stubPassport(PassportStatus.NORMAL);
         stubOrgan(OrganStatus.ACTIVE);
 
-        UserPrincipalVo vo = service.resolvePrincipal(ORGAN_ID, USER_ID, APP_CODE);
+        UserPrincipalVo vo = service.resolvePrincipal(ORGAN_ID, USER_ID, APP_ID);
 
         assertEquals(SessionType.USER, vo.getSessionType());
         assertEquals(PASSPORT_ID, vo.getPassportId());
@@ -104,7 +105,7 @@ class LoginTokenServiceImplResolvePrincipalTest {
         when(userService.selectByIdWithoutIsolation(USER_ID)).thenReturn(null);
 
         BusinessException ex = assertThrows(BusinessException.class,
-            () -> service.resolvePrincipal(ORGAN_ID, USER_ID, APP_CODE));
+            () -> service.resolvePrincipal(ORGAN_ID, USER_ID, APP_ID));
         assertEquals(BasisErrorCode.USER_NOT_EXISTS_ILLEGAL.code(), ex.getErrorCode());
     }
 
@@ -114,7 +115,7 @@ class LoginTokenServiceImplResolvePrincipalTest {
         stubUser(99L);
 
         BusinessException ex = assertThrows(BusinessException.class,
-            () -> service.resolvePrincipal(ORGAN_ID, USER_ID, APP_CODE));
+            () -> service.resolvePrincipal(ORGAN_ID, USER_ID, APP_ID));
         assertEquals(BasisErrorCode.USER_NOT_EXISTS_ILLEGAL.code(), ex.getErrorCode());
     }
 
@@ -125,7 +126,7 @@ class LoginTokenServiceImplResolvePrincipalTest {
         stubPassport(PassportStatus.FROZEN);
 
         BusinessException ex = assertThrows(BusinessException.class,
-            () -> service.resolvePrincipal(ORGAN_ID, USER_ID, APP_CODE));
+            () -> service.resolvePrincipal(ORGAN_ID, USER_ID, APP_ID));
         assertEquals(BasisErrorCode.ACCOUNT_FROZEN.code(), ex.getErrorCode());
     }
 
@@ -139,7 +140,7 @@ class LoginTokenServiceImplResolvePrincipalTest {
             .when(applicationEntryExaminer).check(eq(USER_ID), any(OrganVo.class), any(ApplicationVo.class));
 
         BusinessException ex = assertThrows(BusinessException.class,
-            () -> service.resolvePrincipal(ORGAN_ID, USER_ID, APP_CODE));
+            () -> service.resolvePrincipal(ORGAN_ID, USER_ID, APP_ID));
         assertEquals(BasisErrorCode.ORGAN_UNAVAILABLE.code(), ex.getErrorCode());
     }
 
@@ -153,8 +154,18 @@ class LoginTokenServiceImplResolvePrincipalTest {
             .when(applicationEntryExaminer).check(eq(USER_ID), any(OrganVo.class), any(ApplicationVo.class));
 
         BusinessException ex = assertThrows(BusinessException.class,
-            () -> service.resolvePrincipal(ORGAN_ID, USER_ID, APP_CODE));
+            () -> service.resolvePrincipal(ORGAN_ID, USER_ID, APP_ID));
         assertEquals(BasisErrorCode.APPLICATION_AUTHORIZATION_MISSING.code(), ex.getErrorCode());
+    }
+
+
+    @Test
+    void resolvePrincipal_applicationMissing_shouldReject() {
+        when(applicationService.selectOne(APP_ID)).thenReturn(null);
+
+        BusinessException ex = assertThrows(BusinessException.class,
+            () -> service.resolvePrincipal(ORGAN_ID, USER_ID, APP_ID));
+        assertEquals(SystemErrorCode.UNAUTHORIZED.code(), ex.getErrorCode());
     }
 
     private void stubApplication() {
@@ -162,7 +173,7 @@ class LoginTokenServiceImplResolvePrincipalTest {
         application.setId(APP_ID);
         application.setOrganId(APP_ORGAN_ID);
         application.setApplicationCode(APP_CODE);
-        when(applicationService.selectList(any())).thenReturn(List.of(application));
+        when(applicationService.selectOne(APP_ID)).thenReturn(application);
     }
 
     private void stubUser(Long organId) {

@@ -25,7 +25,7 @@ class UserInternalControllerPrincipalTest {
 
     private static final Long ORGAN_ID = 10L;
     private static final Long USER_ID = 1001L;
-    private static final String APP_CODE = "g2rain-chat-shell";
+    private static final Long APP_ID = 200L;
 
     @Mock
     private LoginTokenService loginTokenService;
@@ -45,7 +45,7 @@ class UserInternalControllerPrincipalTest {
 
         BusinessException ex = assertThrows(BusinessException.class,
             () -> PrincipalContextHolder.runWith(context,
-                () -> controller.principal(ORGAN_ID, USER_ID, APP_CODE)));
+                () -> controller.principal(ORGAN_ID, USER_ID, APP_ID)));
         assertEquals(SystemErrorCode.UNAUTHORIZED.code(), ex.getErrorCode());
         verifyNoInteractions(loginTokenService);
     }
@@ -54,12 +54,12 @@ class UserInternalControllerPrincipalTest {
     void principal_backend_shouldDelegate() throws Exception {
         UserPrincipalVo vo = new UserPrincipalVo();
         vo.setUserId(USER_ID);
-        when(loginTokenService.resolvePrincipal(ORGAN_ID, USER_ID, APP_CODE)).thenReturn(vo);
+        when(loginTokenService.resolvePrincipal(ORGAN_ID, USER_ID, APP_ID)).thenReturn(vo);
 
         Result<UserPrincipalVo> result = PrincipalContextHolder.callWith(PrincipalContext.of(),
-            () -> controller.principal(ORGAN_ID, USER_ID, APP_CODE));
+            () -> controller.principal(ORGAN_ID, USER_ID, APP_ID));
 
         assertEquals(USER_ID, result.getData().getUserId());
-        verify(loginTokenService).resolvePrincipal(ORGAN_ID, USER_ID, APP_CODE);
+        verify(loginTokenService).resolvePrincipal(ORGAN_ID, USER_ID, APP_ID);
     }
 }
