@@ -23,14 +23,14 @@ import lombok.Setter;
 public class UserPrincipalVo extends BasePrincipal {
 
     /**
-     * 请求来源应用标识
+     * 复核所用应用的标识
      */
-    @Schema(description = "请求来源应用标识")
+    @Schema(description = "复核所用应用的标识")
     private Long applicationId;
 
     /**
-     * 请求来源应用所属机构标识
+     * 复核所用应用的所属机构标识
      */
-    @Schema(description = "请求来源应用所属机构标识")
+    @Schema(description = "复核所用应用的所属机构标识")
     private Long applicationOrganId;
 }
