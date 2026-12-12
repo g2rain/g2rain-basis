@@ -2,8 +2,9 @@ package com.g2rain.basis.service;
 
 import com.g2rain.basis.dto.LoginTokenDto;
 import com.g2rain.basis.dto.LoginTokenSelectDto;
-import com.g2rain.basis.vo.StaticAccessTokenResolveVo;
 import com.g2rain.basis.vo.LoginTokenVo;
+import com.g2rain.basis.vo.StaticAccessTokenResolveVo;
+import com.g2rain.basis.vo.UserPrincipalVo;
 import com.g2rain.common.exception.BusinessException;
 import com.g2rain.common.model.PageData;
 import com.g2rain.common.model.PageSelectListDto;
@@ -123,4 +124,15 @@ public interface LoginTokenService {
      * @return {@code null} 表示不存在；吊销态仅含 status；激活态含 {@link com.g2rain.basis.vo.StaticAccessTokenContextVo}
      */
     StaticAccessTokenResolveVo fetchStaticTokenContext(String apiKey);
+
+    /**
+     * 按机构、用户与应用复核受信身份（只读，不缓存）。
+     *
+     * @param organId         身份锚点机构 ID
+     * @param userId          身份锚点用户 ID
+     * @param applicationCode 应用编码
+     * @return 用户受信身份
+     * @throws BusinessException 用户不存在、机构不符、通行证冻结、机构停用或应用未授权时抛出
+     */
+    UserPrincipalVo resolvePrincipal(Long organId, Long userId, String applicationCode);
 }

@@ -5,11 +5,13 @@ import com.g2rain.basis.dao.ApplicationDao;
 import com.g2rain.basis.dao.ApplicationIdpProvisionDao;
 import com.g2rain.basis.dao.LoginTokenDao;
 import com.g2rain.basis.dao.OrganDao;
+import com.g2rain.basis.dao.PassportDao;
 import com.g2rain.basis.dao.PassportIdpBindingDao;
 import com.g2rain.basis.dao.UserDao;
 import com.g2rain.basis.dao.po.ApplicationPo;
 import com.g2rain.basis.dao.po.LoginTokenPo;
 import com.g2rain.basis.dao.po.OrganPo;
+import com.g2rain.basis.dao.po.PassportPo;
 import com.g2rain.basis.dao.po.UserPo;
 import com.g2rain.basis.dto.ApplicationSelectDto;
 import com.g2rain.basis.dto.LoginTokenDto;
@@ -18,6 +20,7 @@ import com.g2rain.basis.dto.OrganSelectDto;
 import com.g2rain.basis.enums.BasisErrorCode;
 import com.g2rain.basis.enums.IdpBindMode;
 import com.g2rain.basis.enums.OrganStatus;
+import com.g2rain.basis.enums.PassportStatus;
 import com.g2rain.basis.enums.StaticTokenStatus;
 import com.g2rain.basis.service.AnonymousEntryService;
 import com.g2rain.basis.service.AnonymousVisitorService;
@@ -34,6 +37,7 @@ import com.g2rain.basis.vo.OrganVo;
 import com.g2rain.basis.vo.PersonalStaticAccessTokenVo;
 import com.g2rain.basis.vo.StaticAccessTokenContextVo;
 import com.g2rain.basis.vo.StaticAccessTokenResolveVo;
+import com.g2rain.basis.vo.UserPrincipalVo;
 import com.g2rain.basis.vo.UserVo;
 import com.g2rain.common.enums.OrganType;
 import com.g2rain.common.enums.SessionType;
@@ -47,12 +51,12 @@ import com.g2rain.common.utils.Collections;
 import com.g2rain.common.utils.Moments;
 import com.g2rain.common.utils.Strings;
 import com.g2rain.common.web.ApplicationScope;
+import com.g2rain.common.web.BasePrincipal;
 import com.g2rain.common.web.PrincipalEnricher;
 import com.g2rain.common.web.TokenJWTPayload;
 import com.g2rain.mybatis.pagination.PageContext;
 import com.g2rain.mybatis.pagination.model.Page;
 import jakarta.annotation.Resource;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
@@ -78,7 +82,6 @@ import java.util.Objects;
  * @author Alpha
  * @since 2026/1/19
  */
-@Slf4j
 @Service(value = "loginTokenServiceImpl")
 public class LoginTokenServiceImpl implements LoginTokenService {
 
@@ -110,6 +113,9 @@ public class LoginTokenServiceImpl implements LoginTokenService {
 
     @Resource(name = "userDao")
     private UserDao userDao;
+
+    @Resource(name = "passportDao")
+    private PassportDao passportDao;
 
     @Resource
     private UserService userService;
@@ -309,29 +315,7 @@ public class LoginTokenServiceImpl implements LoginTokenService {
                 BasisErrorCode.PASSPORT_IDP_BINDING_MISMATCH, applicationCode);
         }
 
-        payload.setSessionType(SessionType.USER);
-        payload.setUserId(user.getId());
-        payload.setName(user.getRealName());
-        payload.setAdminUser(Boolean.TRUE.equals(user.getAdmin()));
-
-        // 2. 查询机构信息
-        OrganSelectDto organSelect = new OrganSelectDto();
-        organSelect.setId(user.getOrganId());
-        List<OrganVo> organs = organService.selectList(organSelect);
-        Asserts.isTrue(Collections.isNotEmpty(organs),
-            SystemErrorCode.PARAM_VAL_INVALID, userId
-        );
-
-        OrganVo organ = organs.getFirst();
-        // 机构可用、应用开通与控制单元
-        applicationEntryExaminer.check(user.getId(), organ, application);
-        payload.setOrganType(OrganType.fromName(organ.getOrganType()));
-        payload.setOrganId(organ.getId());
-        payload.setOrganName(organ.getOrganName());
-        payload.setAdminCompany(Boolean.TRUE.equals(organ.getAdmin()));
-
-        // 需要外部的Starter 提供能力, 没有实现也没关系
-        principalEnrichers.forEach(enricher -> enricher.enrich(payload));
+        fillUserOrganPrincipal(payload, user, application);
 
         Instant issuedAt = Instant.now();
         payload.setIssuedAt(issuedAt.getEpochSecond());
@@ -433,6 +417,63 @@ public class LoginTokenServiceImpl implements LoginTokenService {
         List<ApplicationVo> applications = applicationService.selectList(appSelect);
         Asserts.isTrue(Collections.isNotEmpty(applications), SystemErrorCode.UNAUTHORIZED, applicationCode);
         return applications.getFirst();
+    }
+
+    /**
+     * 按机构、用户与应用复核受信身份。
+     */
+    @Override
+    public UserPrincipalVo resolvePrincipal(Long organId, Long userId, String applicationCode) {
+        ApplicationVo application = requireApplication(applicationCode);
+
+        UserVo user = userService.selectByIdWithoutIsolation(userId);
+        Asserts.isTrue(Objects.nonNull(user) && Objects.equals(organId, user.getOrganId()),
+            BasisErrorCode.USER_NOT_EXISTS_ILLEGAL);
+
+        PassportPo passport = passportDao.selectByIdWithoutIsolation(user.getPassportId());
+        Asserts.isTrue(Objects.nonNull(passport)
+                && PassportStatus.NORMAL.name().equals(passport.getStatus()),
+            BasisErrorCode.ACCOUNT_FROZEN);
+
+        UserPrincipalVo principal = new UserPrincipalVo();
+        principal.setPassportId(user.getPassportId());
+        fillUserOrganPrincipal(principal, user, application);
+        principal.setApplicationId(application.getId());
+        principal.setApplicationOrganId(application.getOrganId());
+        return principal;
+    }
+
+    /**
+     * 填用户与机构字段、准入校验与 enrichers；{@code fetchTokenContext} 与 {@code resolvePrincipal} 共用。
+     *
+     * @param principal   待填充的主体
+     * @param user        用户
+     * @param application 应用
+     */
+    private void fillUserOrganPrincipal(BasePrincipal principal, UserVo user, ApplicationVo application) {
+        principal.setSessionType(SessionType.USER);
+        principal.setUserId(user.getId());
+        principal.setName(user.getRealName());
+        principal.setAdminUser(Boolean.TRUE.equals(user.getAdmin()));
+
+        // 查询机构信息
+        OrganSelectDto organSelect = new OrganSelectDto();
+        organSelect.setId(user.getOrganId());
+        List<OrganVo> organs = organService.selectList(organSelect);
+        Asserts.isTrue(Collections.isNotEmpty(organs),
+            SystemErrorCode.PARAM_VAL_INVALID, user.getId()
+        );
+
+        OrganVo organ = organs.getFirst();
+        // 机构可用、应用开通与控制单元
+        applicationEntryExaminer.check(user.getId(), organ, application);
+        principal.setOrganType(OrganType.fromName(organ.getOrganType()));
+        principal.setOrganId(organ.getId());
+        principal.setOrganName(organ.getOrganName());
+        principal.setAdminCompany(Boolean.TRUE.equals(organ.getAdmin()));
+
+        // 需要外部的Starter 提供能力, 没有实现也没关系
+        principalEnrichers.forEach(enricher -> enricher.enrich(principal));
     }
 
     @Override
