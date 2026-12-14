@@ -11,10 +11,10 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.service.annotation.GetExchange;
+import org.springframework.web.service.annotation.PostExchange;
 
 import java.util.List;
 
@@ -34,7 +34,7 @@ public interface OrganApi {
      * @param selectDto 查询条件 DTO
      * @return 数据列表
      */
-    @GetMapping("/list")
+    @GetExchange("/list")
     @Operation(summary = "查询机构列表", description = "根据查询条件返回机构列表")
     Result<List<OrganVo>> selectList(OrganSelectDto selectDto);
 
@@ -44,7 +44,7 @@ public interface OrganApi {
      * @param selectDto 查询条件DTO（包含分页参数）
      * @return 分页数据
      */
-    @GetMapping("/page")
+    @GetExchange("/page")
     @Operation(summary = "分页查询机构列表", description = "分页查询机构列表")
     Result<PageData<OrganVo>> selectPage(PageSelectListDto<OrganSelectDto> selectDto);
 
@@ -54,7 +54,7 @@ public interface OrganApi {
      * @param dto 请求体，包含机构 ID 集合
      * @return 包含机构 ID 和名称的列表
      */
-    @PostMapping("/id_name_map")
+    @PostExchange("/id_name_map")
     @Operation(summary = "查询机构名称映射", hidden = true, description = "根据机构标识集合查询机构标识与名称映射")
     Result<List<OrganIdNameVo>> selectOrganIdNameMap(@RequestBody @Validated OrganIdNameMapSelectDto dto);
 
@@ -65,7 +65,7 @@ public interface OrganApi {
      * @param parentId 祖先机构 ID
      * @return true 表示存在层级关系；false 表示不存在或参数为空
      */
-    @GetMapping("/hierarchy/exists")
+    @GetExchange("/hierarchy/exists")
     @Operation(summary = "检查机构层级关系是否存在", hidden = true, description = "检查指定机构是否存在指定祖先机构的层级关系")
     Result<Boolean> checkHierarchyRelation(@Parameter(description = "子机构标识") @RequestParam Long childId, @Parameter(description = "祖先机构标识") @RequestParam Long parentId);
 }

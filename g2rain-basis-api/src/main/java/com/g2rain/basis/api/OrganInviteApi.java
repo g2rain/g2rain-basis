@@ -11,7 +11,7 @@ import io.swagger.v3.oas.annotations.parameters.RequestBody;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.service.annotation.PostExchange;
 
 /**
  * 机构邀请码 API
@@ -22,7 +22,7 @@ public interface OrganInviteApi {
     /**
      * 为指定机构生成邀请码
      */
-    @PostMapping("/generate")
+    @PostExchange("/generate")
     @Operation(
         summary = "生成机构邀请码",
         description = "为指定机构生成带有效期的邀请码，并绑定加入后分配的角色。"

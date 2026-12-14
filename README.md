@@ -82,7 +82,7 @@ g2rain-basis-startup
 | --- | --- |
 | 运行时 | Java 25、Spring Boot 4.1.2、Spring Cloud 2025.1.4 |
 | 数据访问 | MyBatis、MySQL、MapStruct |
-| 平台基础设施 | Redis、Nacos、Kafka、OpenFeign |
+| 平台基础设施 | Redis、Nacos、Kafka、HTTP Service |
 | API 与文档 | Spring Web、Jakarta Validation、OpenAPI |
 | 构建与部署 | Maven、Jib、Docker |
 | 测试 | JUnit 5、Mockito |

@@ -8,8 +8,8 @@ import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.service.annotation.PostExchange;
 
 /**
  * 登录相关接口定义。
@@ -33,7 +33,7 @@ public interface LoginApi {
      * @param dto 登录请求参数，包含账号凭证等信息，需通过参数校验
      * @return 登录结果，成功时返回 {@link PassportVo}
      */
-    @PostMapping("/internal_login")
+    @PostExchange("/internal_login")
     @Operation(summary = "用户登录", hidden = true, description = "接收登录参数完成认证, 登录成功后返回用户通行凭证信息")
     Result<PassportVo> login(@RequestBody @Validated LoginDto dto);
 }

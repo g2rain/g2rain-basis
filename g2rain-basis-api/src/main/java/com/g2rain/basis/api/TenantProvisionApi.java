@@ -11,7 +11,7 @@ import io.swagger.v3.oas.annotations.parameters.RequestBody;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.service.annotation.PostExchange;
 
 /**
  * 通行证租户入驻 API（邀请码加入机构）
@@ -22,7 +22,7 @@ public interface TenantProvisionApi {
     /**
      * 通过邀请码加入已有机构
      */
-    @PostMapping("/join_organ")
+    @PostExchange("/join_organ")
     @Operation(
         summary = "加入机构",
         description = "已登录通行证提交机构邀请码，在目标机构下创建用户并绑定邀请码指定的角色。"

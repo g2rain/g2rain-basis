@@ -7,8 +7,8 @@ import com.g2rain.common.model.Result;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.service.annotation.GetExchange;
 
 import java.util.List;
 
@@ -25,7 +25,7 @@ public interface AuthorityApi {
      * @param applicationId 应用 ID
      * @return 接口权限视图对象列表
      */
-    @GetMapping("/apis")
+    @GetExchange("/apis")
     @Operation(summary = "查询接口权限列表", hidden = true, description = "查询指定用户在指定应用下的接口权限列表")
     Result<List<BaseAuthorityApiVo>> getApiPermissions(
         @Parameter(description = "用户标识") @RequestParam(required = false) Long userId,
@@ -38,7 +38,7 @@ public interface AuthorityApi {
      *
      * @return 账号的接口权限集合
      */
-    @GetMapping("/passport_api_permissions")
+    @GetExchange("/passport_api_permissions")
     @Operation(summary = "查询账号的接口权限集合", hidden = true, description = "查询账号的接口权限集合")
     Result<List<Long>> getPassportApiPermissions();
 
@@ -50,7 +50,7 @@ public interface AuthorityApi {
      * @param organId     机构 ID；sessionType=MEMBER 时必填
      * @return 权限快照
      */
-    @GetMapping("/session_api_permissions")
+    @GetExchange("/session_api_permissions")
     @Operation(summary = "查询会话 API 权限快照", hidden = true,
         description = "MEMBER 必须带 organId，返回该租户已开通 MEMBER 控制单元关联的 resource_api.id")
     Result<SessionApiPermissionVo> getSessionApiPermissions(

@@ -31,7 +31,7 @@
 ## IAM 调用内部接口失败
 
 - 确认 IAM 使用的 `g2rain-basis-api` 版本与当前服务一致。
-- 检查 Feign、网关或服务发现路径是否与 Controller 契约一致。
+- 检查 HTTP Service、网关或服务发现路径是否与 Controller 契约一致。
 - 内部接口仍需要受信服务身份和明确安全策略，不能只依赖 `/internal` 前缀。
 
 ## 企业微信三方登录被拒绝

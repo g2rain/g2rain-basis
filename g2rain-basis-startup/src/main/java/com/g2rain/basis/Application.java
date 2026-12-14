@@ -1,10 +1,13 @@
 package com.g2rain.basis;
 
 
+import com.g2rain.basis.client.DepartmentIdpSyncClient;
+import com.g2rain.basis.client.IdpSyncClient;
+import com.g2rain.basis.client.TenantProvisionClient;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
-import org.springframework.cloud.openfeign.EnableFeignClients;
+import org.springframework.web.service.registry.ImportHttpServices;
 
 /**
  * <p>{@code Application} 是 Spring Boot 启动类，用于启动整个应用程序。</p>
@@ -33,7 +36,8 @@ import org.springframework.cloud.openfeign.EnableFeignClients;
  * }</pre>
  */
 @SpringBootApplication
-@EnableFeignClients
+@ImportHttpServices(group = "g2rain-iam", types = {TenantProvisionClient.class, IdpSyncClient.class})
+@ImportHttpServices(group = "g2rain-department", types = DepartmentIdpSyncClient.class)
 @EnableDiscoveryClient
 public class Application {
 

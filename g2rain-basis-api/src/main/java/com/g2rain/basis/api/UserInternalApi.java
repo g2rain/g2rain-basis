@@ -7,8 +7,8 @@ import com.g2rain.common.model.Result;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.service.annotation.GetExchange;
 
 import java.util.List;
 
@@ -21,7 +21,7 @@ public interface UserInternalApi {
     /**
      * 按条件查询用户列表（无隔离语义）。
      */
-    @GetMapping("/list")
+    @GetExchange("/list")
     @Operation(summary = "无隔离查询用户列表", description = "跨机构按 passportId 查询用户，仅供服务间调用")
     Result<List<UserVo>> selectListWithoutIsolation(UserSelectDto selectDto);
 
@@ -33,7 +33,7 @@ public interface UserInternalApi {
      * @param applicationId 身份锚点应用 ID（授权复核）
      * @return 用户受信身份
      */
-    @GetMapping("/principal")
+    @GetExchange("/principal")
     @Operation(summary = "查询受信用户身份", hidden = true, description = "按机构、用户与应用复核身份，仅供服务间调用")
     Result<UserPrincipalVo> principal(
         @Parameter(description = "机构 ID") @RequestParam Long organId,

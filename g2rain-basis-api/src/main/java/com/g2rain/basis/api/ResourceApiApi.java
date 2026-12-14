@@ -8,9 +8,8 @@ import com.g2rain.common.model.PageSelectListDto;
 import com.g2rain.common.model.Result;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.web.bind.annotation.GetMapping;
-
 import java.util.List;
+import org.springframework.web.service.annotation.GetExchange;
 
 
 /**
@@ -28,7 +27,7 @@ public interface ResourceApiApi {
      * @param selectDto 查询条件 DTO
      * @return 数据列表
      */
-    @GetMapping("/list")
+    @GetExchange("/list")
     @Operation(summary = "查询资源接口列表", description = "根据查询条件返回资源接口列表")
     Result<List<ResourceApiVo>> selectList(ResourceApiSelectDto selectDto);
 
@@ -38,7 +37,7 @@ public interface ResourceApiApi {
      * @param selectDto 查询条件 DTO
      * @return 数据列表
      */
-    @GetMapping("/list_with_document")
+    @GetExchange("/list_with_document")
     @Operation(summary = "查询资源接口列表（含文档）", description = "返回含 openapiDocument 的资源接口列表，供 MCP 同步等使用")
     Result<List<ResourceApiVo>> selectListWithDocument(ResourceApiSelectDto selectDto);
 
@@ -48,7 +47,7 @@ public interface ResourceApiApi {
      * @param selectDto 查询条件DTO（包含分页参数）
      * @return 分页数据
      */
-    @GetMapping("/page")
+    @GetExchange("/page")
     @Operation(summary = "分页查询资源接口列表", description = "分页查询资源接口列表")
     Result<PageData<ResourceApiVo>> selectPage(PageSelectListDto<ResourceApiSelectDto> selectDto);
 
@@ -57,7 +56,7 @@ public interface ResourceApiApi {
      *
      * @return 动态路由定义列表
      */
-    @GetMapping("/route_definitions")
+    @GetExchange("/route_definitions")
     @Operation(summary = "查询网关路由定义", hidden = true, description = "返回网关动态路由装配所需的资源接口与服务注册聚合视图")
     Result<List<RouteDefinitionVo>> selectRouteDefinitions();
 }

@@ -8,8 +8,8 @@ import com.g2rain.common.model.Result;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.service.annotation.PostExchange;
 
 /**
  * IdP 通讯录同步内部 API，由 g2rain-iam 实现，g2rain-basis 通过 Feign 调用。
@@ -21,7 +21,7 @@ public interface IdpSyncApi {
     /**
      * 拉取企业通讯录快照。
      */
-    @PostMapping("/fetch_snapshot")
+    @PostExchange("/fetch_snapshot")
     @Operation(summary = "拉取 IdP 通讯录快照", description = "按 idpType 拉取部门树与成员列表，仅供服务间调用")
     Result<IdpOrganizationSnapshot> fetchSnapshot(
         @RequestBody @Validated IdpFetchSnapshotRequest request
@@ -30,7 +30,7 @@ public interface IdpSyncApi {
     /**
      * 按 IdP 企业内用户标识拉取成员详情。
      */
-    @PostMapping("/fetch_member")
+    @PostExchange("/fetch_member")
     @Operation(summary = "按 userid 拉取 IdP 成员详情", description = "根据企业内用户标识查询主体与基础资料，仅供服务间调用")
     Result<IdpMemberNode> fetchMember(
         @RequestBody @Validated IdpFetchMemberRequest request

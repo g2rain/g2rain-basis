@@ -12,10 +12,10 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.service.annotation.GetExchange;
+import org.springframework.web.service.annotation.PostExchange;
 
 import java.util.List;
 
@@ -35,7 +35,7 @@ public interface ApplicationApi {
      * @param selectDto 查询条件 DTO
      * @return 数据列表
      */
-    @GetMapping("/list")
+    @GetExchange("/list")
     @Operation(summary = "查询应用列表", description = "根据查询条件返回应用列表")
     Result<List<ApplicationVo>> selectList(ApplicationSelectDto selectDto);
 
@@ -45,7 +45,7 @@ public interface ApplicationApi {
      * @param selectDto 查询条件DTO（包含分页参数）
      * @return 分页数据
      */
-    @GetMapping("/page")
+    @GetExchange("/page")
     @Operation(summary = "分页查询应用列表", description = "分页查询应用列表")
     Result<PageData<ApplicationVo>> selectPage(PageSelectListDto<ApplicationSelectDto> selectDto);
 
@@ -65,7 +65,7 @@ public interface ApplicationApi {
      * @param applicationCode 应用编码
      * @return 指定应用的公钥描述对象封装在 {@link Result} 中
      */
-    @GetMapping("/{applicationCode}/public_key/descriptor")
+    @GetExchange("/{applicationCode}/public_key/descriptor")
     @Operation(summary = "获取应用公钥描述信息", hidden = true, description = "用于系统间调用（如 Feign），返回结构化公钥描述对象，不触发文件下载。")
     Result<PublicKeyDescriptorVo> getPublicKeyDescriptor(@Parameter(description = "应用编码") @PathVariable String applicationCode);
 
@@ -75,7 +75,7 @@ public interface ApplicationApi {
      * @param dto 查询条件
      * @return 包含应用 ID 和名称的列表
      */
-    @PostMapping("/id_name_map")
+    @PostExchange("/id_name_map")
     @Operation(summary = "查询应用名称映射", hidden = true, description = "根据应用标识集合查询应用标识与名称映射")
     Result<List<ApplicationIdNameVo>> selectAppIdNameMap(@RequestBody @Validated AppIdNameMapSelectDto dto);
 }

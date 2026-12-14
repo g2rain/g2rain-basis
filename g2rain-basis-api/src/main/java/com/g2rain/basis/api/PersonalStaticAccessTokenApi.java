@@ -7,9 +7,8 @@ import com.g2rain.common.model.PageSelectListDto;
 import com.g2rain.common.model.Result;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.web.bind.annotation.GetMapping;
-
 import java.util.List;
+import org.springframework.web.service.annotation.GetExchange;
 
 
 /**
@@ -27,7 +26,7 @@ public interface PersonalStaticAccessTokenApi {
      * @param selectDto 查询条件 DTO
      * @return 数据列表
      */
-    @GetMapping("/list")
+    @GetExchange("/list")
     @Operation(summary = "查询个人静态访问令牌列表", description = "根据查询条件返回个人静态访问令牌列表")
     Result<List<PersonalStaticAccessTokenVo>> selectList(PersonalStaticAccessTokenSelectDto selectDto);
 
@@ -37,7 +36,7 @@ public interface PersonalStaticAccessTokenApi {
      * @param selectDto 查询条件DTO（包含分页参数）
      * @return 分页数据
      */
-    @GetMapping("/page")
+    @GetExchange("/page")
     @Operation(summary = "分页查询个人静态访问令牌列表", description = "分页查询个人静态访问令牌列表")
     Result<PageData<PersonalStaticAccessTokenVo>> selectPage(PageSelectListDto<PersonalStaticAccessTokenSelectDto> selectDto);
 
@@ -47,7 +46,7 @@ public interface PersonalStaticAccessTokenApi {
      * @param selectDto 查询条件 DTO
      * @return 命中总数
      */
-    @GetMapping("/count")
+    @GetExchange("/count")
     @Operation(summary = "统计个人静态访问令牌数量", description = "根据查询条件统计个人静态访问令牌命中总数，不强制当前用户")
     Result<Long> selectCount(PersonalStaticAccessTokenSelectDto selectDto);
 
@@ -58,7 +57,7 @@ public interface PersonalStaticAccessTokenApi {
      * @param selectDto 查询条件 DTO
      * @return 数据列表
      */
-    @GetMapping("/list_all")
+    @GetExchange("/list_all")
     @Operation(summary = "查询全部个人静态访问令牌列表", description = "按条件查询本租户全部个人静态访问令牌，不强制当前用户")
     Result<List<PersonalStaticAccessTokenVo>> selectListAll(PersonalStaticAccessTokenSelectDto selectDto);
 
@@ -69,7 +68,7 @@ public interface PersonalStaticAccessTokenApi {
      * @param selectDto 查询条件DTO（包含分页参数）
      * @return 分页数据
      */
-    @GetMapping("/page_all")
+    @GetExchange("/page_all")
     @Operation(summary = "分页查询全部个人静态访问令牌列表", description = "分页查询本租户全部个人静态访问令牌，不强制当前用户")
     Result<PageData<PersonalStaticAccessTokenVo>> selectPageAll(
         PageSelectListDto<PersonalStaticAccessTokenSelectDto> selectDto);

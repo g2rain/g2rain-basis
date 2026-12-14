@@ -16,14 +16,14 @@ import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.service.annotation.DeleteExchange;
+import org.springframework.web.service.annotation.GetExchange;
+import org.springframework.web.service.annotation.PostExchange;
 
 import java.util.List;
 import java.util.Map;
@@ -44,7 +44,7 @@ public interface FileObjectApi {
      * @param selectDto 查询条件 DTO
      * @return 数据列表
      */
-    @GetMapping("/list")
+    @GetExchange("/list")
     @Operation(summary = "查询文件库列表", description = "根据查询条件返回文件库列表")
     Result<List<FileObjectVo>> selectList(FileObjectSelectDto selectDto);
 
@@ -54,7 +54,7 @@ public interface FileObjectApi {
      * @param selectDto 查询条件DTO（包含分页参数）
      * @return 分页数据
      */
-    @GetMapping("/page")
+    @GetExchange("/page")
     @Operation(summary = "分页查询文件库列表", description = "分页查询文件库列表")
     Result<PageData<FileObjectVo>> selectPage(PageSelectListDto<FileObjectSelectDto> selectDto);
 
@@ -67,7 +67,7 @@ public interface FileObjectApi {
      * @param organId    超管代传机构
      * @return 文件 VO
      */
-    @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PostExchange(value = "/upload", contentType = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "上传文件", description = "直接上传小文件")
     Result<FileObjectVo> upload(@RequestPart("file") MultipartFile file,
                                 @RequestParam(value = "source", required = false) String source,
@@ -80,7 +80,7 @@ public interface FileObjectApi {
      * @param ids 主键列表
      * @return 文件 VO 列表
      */
-    @PostMapping("/by_ids")
+    @PostExchange("/by_ids")
     @Operation(summary = "按 ID 批量查询文件", description = "超过批量上限时报参数错误")
     Result<List<FileObjectVo>> selectByIds(@RequestBody List<Long> ids);
 
@@ -90,7 +90,7 @@ public interface FileObjectApi {
      * @param id 文件 ID
      * @return 授权 URL
      */
-    @PostMapping("/{id}/link")
+    @PostExchange("/{id}/link")
     @Operation(summary = "签发授权链接", description = "返回带签名与过期时间的授权地址")
     Result<String> link(@Parameter(description = "文件标识") @PathVariable Long id);
 
@@ -100,7 +100,7 @@ public interface FileObjectApi {
      * @param id 文件 ID
      * @return 公开 URL
      */
-    @PostMapping("/{id}/publish")
+    @PostExchange("/{id}/publish")
     @Operation(summary = "公开文件", description = "设为公开并返回公开地址")
     Result<String> publish(@Parameter(description = "文件标识") @PathVariable Long id);
 
@@ -110,7 +110,7 @@ public interface FileObjectApi {
      * @param id 文件 ID
      * @return 影响行数
      */
-    @PostMapping("/{id}/unpublish")
+    @PostExchange("/{id}/unpublish")
     @Operation(summary = "取消公开", description = "取消文件公开访问")
     Result<Integer> unpublish(@Parameter(description = "文件标识") @PathVariable Long id);
 
@@ -121,7 +121,7 @@ public interface FileObjectApi {
      * @param body 含 name 字段
      * @return 影响行数
      */
-    @PostMapping("/{id}/rename")
+    @PostExchange("/{id}/rename")
     @Operation(summary = "改名", description = "只改文件名")
     Result<Integer> rename(@Parameter(description = "文件标识") @PathVariable Long id,
                            @RequestBody Map<String, String> body);
@@ -132,7 +132,7 @@ public interface FileObjectApi {
      * @param id 文件 ID
      * @return 影响行数
      */
-    @DeleteMapping("/{id}")
+    @DeleteExchange("/{id}")
     @Operation(summary = "删除文件库记录", description = "根据主键删除文件库记录，并删除存储内容")
     Result<Integer> delete(@Parameter(description = "文件库标识") @PathVariable Long id);
 
@@ -142,7 +142,7 @@ public interface FileObjectApi {
      * @param id 文件 ID
      * @return 文件流
      */
-    @GetMapping("/{id}/content")
+    @GetExchange("/{id}/content")
     @Operation(summary = "按 ID 取文件内容", description = "机构隔离，供服务间取内容")
     ResponseEntity<Resource> content(@Parameter(description = "文件标识") @PathVariable Long id);
 
@@ -152,7 +152,7 @@ public interface FileObjectApi {
      * @param dto 初始化入参
      * @return 凭证与分片大小
      */
-    @PostMapping("/multipart/initiate")
+    @PostExchange("/multipart/initiate")
     @Operation(summary = "初始化分片上传", description = "返回上传凭证与分片大小")
     Result<FileUploadInitVo> initiateMultipart(@RequestBody @Validated FileUploadInitDto dto);
 
@@ -164,7 +164,7 @@ public interface FileObjectApi {
      * @param file        分片内容
      * @return 影响行数
      */
-    @PostMapping(value = "/multipart/part", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PostExchange(value = "/multipart/part", contentType = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "上传分片", description = "分片号从 1 开始，同号重传覆盖")
     Result<Integer> uploadPart(@RequestParam("uploadToken") String uploadToken,
                                @RequestParam("partNumber") Integer partNumber,
@@ -176,7 +176,7 @@ public interface FileObjectApi {
      * @param uploadToken 上传凭证
      * @return 分片列表
      */
-    @GetMapping("/multipart/parts")
+    @GetExchange("/multipart/parts")
     @Operation(summary = "列举已传分片", description = "用于断点续传")
     Result<List<FilePartVo>> listParts(@RequestParam("uploadToken") String uploadToken);
 
@@ -186,7 +186,7 @@ public interface FileObjectApi {
      * @param dto 完成入参
      * @return 文件 VO
      */
-    @PostMapping("/multipart/complete")
+    @PostExchange("/multipart/complete")
     @Operation(summary = "完成分片上传", description = "合并分片、识别类型并落库")
     Result<FileObjectVo> completeMultipart(@RequestBody @Validated FileUploadCompleteDto dto);
 
@@ -196,7 +196,7 @@ public interface FileObjectApi {
      * @param uploadToken 上传凭证
      * @return 影响行数
      */
-    @PostMapping("/multipart/abort")
+    @PostExchange("/multipart/abort")
     @Operation(summary = "取消分片上传", description = "删除已传分片")
     Result<Integer> abortMultipart(@RequestParam("uploadToken") String uploadToken);
 }

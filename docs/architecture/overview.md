@@ -37,7 +37,7 @@ flowchart LR
 - App 携带该 Token 通过网关访问 Basis、Department 及其他平台服务；其他外部调用方同样需要携带有效凭证。
 - 网关负责向 App 暴露服务接口，并把请求路由到对应的后端服务。
 - `g2rain-iam` 是受信服务例外，可以直接调用 Basis 明确开放的部分内部接口，不需要经过网关；该例外不代表 IAM 可以绕过边界访问全部管理接口。
-- Basis 也通过受信 Feign 契约调用 IAM 的租户校验和 IdP 快照能力；服务间写入与部分成功风险记录在架构差异中。
+- Basis 也通过受信 HTTP Service 契约调用 IAM 的租户校验和 IdP 快照能力；服务间写入与部分成功风险记录在架构差异中。
 - Basis 复用 `g2rain-department-api` 契约直接调用 Department；该内部服务调用不经过网关。
 - MySQL、Redis、Nacos 和 Kafka 属于 Basis 直接使用的基础设施依赖。
 

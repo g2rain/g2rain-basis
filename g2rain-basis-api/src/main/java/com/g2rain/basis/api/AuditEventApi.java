@@ -7,9 +7,8 @@ import com.g2rain.common.model.PageSelectListDto;
 import com.g2rain.common.model.Result;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.web.bind.annotation.GetMapping;
-
 import java.util.List;
+import org.springframework.web.service.annotation.GetExchange;
 
 
 /**
@@ -26,7 +25,7 @@ public interface AuditEventApi {
      * @param selectDto 查询条件 DTO
      * @return 数据列表
      */
-    @GetMapping("/list")
+    @GetExchange("/list")
     @Operation(summary = "查询审计事件列表", description = "按条件筛选审计事件，不分页返回列表")
     Result<List<AuditEventVo>> selectList(AuditEventSelectDto selectDto);
 
@@ -36,7 +35,7 @@ public interface AuditEventApi {
      * @param selectDto 查询条件DTO（包含分页参数）
      * @return 分页数据
      */
-    @GetMapping("/page")
+    @GetExchange("/page")
     @Operation(summary = "分页查询审计事件", description = "按条件筛选审计事件并分页，含总数与当前页数据")
     Result<PageData<AuditEventVo>> selectPage(PageSelectListDto<AuditEventSelectDto> selectDto);
 }

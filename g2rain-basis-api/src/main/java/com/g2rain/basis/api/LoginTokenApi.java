@@ -11,11 +11,11 @@ import com.g2rain.common.web.TokenJWTPayload;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.service.annotation.GetExchange;
+import org.springframework.web.service.annotation.PostExchange;
 
 import java.util.List;
 
@@ -36,7 +36,7 @@ public interface LoginTokenApi {
      * @param selectDto 查询条件 DTO
      * @return 数据列表
      */
-    @GetMapping("/list")
+    @GetExchange("/list")
     @Operation(summary = "查询登录令牌列表", description = "根据查询条件返回登录令牌列表")
     Result<List<LoginTokenVo>> selectList(LoginTokenSelectDto selectDto);
 
@@ -46,11 +46,11 @@ public interface LoginTokenApi {
      * @param selectDto 查询条件DTO（包含分页参数）
      * @return 分页数据
      */
-    @GetMapping("/page")
+    @GetExchange("/page")
     @Operation(summary = "分页查询登录令牌列表", description = "分页查询登录令牌列表")
     Result<PageData<LoginTokenVo>> selectPage(PageSelectListDto<LoginTokenSelectDto> selectDto);
 
-    @PostMapping("/{applicationCode}/save")
+    @PostExchange("/{applicationCode}/save")
     @Operation(summary = "新增或更新登录令牌", hidden = true, description = "新增或更新登录状态令牌信息")
     Result<Long> save(@Parameter(description = "应用编码") @PathVariable String applicationCode, @RequestBody LoginTokenDto dto);
 
@@ -62,7 +62,7 @@ public interface LoginTokenApi {
      * @param applicationCode 应用编码，用于区分不同应用的令牌上下文
      * @return 返回对应用户在指定应用下的 JWT 载荷信息
      */
-    @GetMapping("/token_context")
+    @GetExchange("/token_context")
     @Operation(summary = "获取登录令牌上下文", hidden = true, description = "获取指定用户在某应用下的登录令牌 JWT 载荷信息")
     Result<TokenJWTPayload> fetchTokenContext(
         @Parameter(description = "发码会话中的通行证 ID；为 true 且 userId 非空时必传，且须与用户所属 passport_id 一致，用于 passport_idp_binding 校验") @RequestParam(required = false) Long passportId,
@@ -83,7 +83,7 @@ public interface LoginTokenApi {
      * @param thumbprint      DPoP 公钥指纹（RFC 7638，由 IAM 根据验签通过的公钥计算）
      * @return 匿名会话的 JWT 载荷信息
      */
-    @GetMapping("/anonymous_token_context")
+    @GetExchange("/anonymous_token_context")
     @Operation(summary = "获取匿名登录令牌上下文", hidden = true, description = "按接入码构建匿名会话 JWT 载荷信息")
     Result<TokenJWTPayload> fetchAnonymousTokenContext(
         @Parameter(description = "接入码") @RequestParam String entryKey,
@@ -99,7 +99,7 @@ public interface LoginTokenApi {
      * @param thumbprint      DPoP 公钥指纹（RFC 7638，由 IAM 根据验签通过的公钥计算）
      * @return 匿名会话的 JWT 载荷信息
      */
-    @GetMapping("/anonymous_refresh_context")
+    @GetExchange("/anonymous_refresh_context")
     @Operation(summary = "刷新匿名登录令牌上下文", hidden = true, description = "按接入码 ID 复核并重建匿名会话 JWT 载荷信息")
     Result<TokenJWTPayload> fetchAnonymousRefreshContext(
         @Parameter(description = "接入码 ID") @RequestParam Long entryId,
@@ -115,7 +115,7 @@ public interface LoginTokenApi {
      * @return 访客 ID；不存在时 {@code data} 为空
      * @since 2026/11/26
      */
-    @GetMapping("/visitor_id")
+    @GetExchange("/visitor_id")
     @Operation(summary = "查询访客 ID", hidden = true, description = "只查不建，供 IAM 签发员工令牌使用")
     Result<Long> findVisitorId(
         @Parameter(description = "机构 ID") @RequestParam Long organId,
@@ -129,7 +129,7 @@ public interface LoginTokenApi {
      * @param applicationCode 入口应用编码
      * @return MEMBER 会话 JWT 载荷（不含 memberId）
      */
-    @GetMapping("/member_token_context")
+    @GetExchange("/member_token_context")
     @Operation(summary = "获取会员登录令牌上下文", hidden = true, description = "根据机构与应用构建 MEMBER 会话 JWT 载荷骨架")
     Result<TokenJWTPayload> fetchMemberTokenContext(
         @Parameter(description = "机构 ID") @RequestParam Long organId,
@@ -146,7 +146,7 @@ public interface LoginTokenApi {
      * @param apiKey Bearer 后的明文 Key（{@code sk-...}，长度 64）
      * @return {@code data==null} 表示不存在；非空见 {@link StaticAccessTokenResolveVo}
      */
-    @GetMapping("/static_access_token_context")
+    @GetExchange("/static_access_token_context")
     @Operation(summary = "解析个人静态访问令牌", hidden = true, description = "根据原始 API Key 解析令牌状态与会话上下文")
     Result<StaticAccessTokenResolveVo> fetchStaticTokenContext(@Parameter(description = "原始 API Key") @RequestParam String apiKey);
 }
