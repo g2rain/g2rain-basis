@@ -1,7 +1,7 @@
 package com.g2rain.basis.storage.local;
 
-import com.g2rain.basis.config.FileProperties;
 import com.g2rain.basis.enums.BasisErrorCode;
+import com.g2rain.basis.storage.FileStorage;
 import com.g2rain.basis.storage.StoragePart;
 import com.g2rain.common.exception.BusinessException;
 import org.junit.jupiter.api.BeforeEach;
@@ -14,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -30,10 +31,7 @@ class LocalFileStorageTest {
 
     @BeforeEach
     void setUp() {
-        FileProperties.Local config = new FileProperties.Local();
-        config.setPlatform("local-main");
-        config.setRoot(tempDir.toString());
-        storage = new LocalFileStorage(config);
+        storage = new LocalFileStorage(tempDir);
     }
 
     @Test
@@ -54,6 +52,51 @@ class LocalFileStorageTest {
         BusinessException ex = assertThrows(BusinessException.class,
             () -> storage.resolve("../outside.txt"));
         assertEquals(BasisErrorCode.FILE_STORAGE_FAILED.code(), ex.getErrorCode());
+    }
+
+    @Test
+    void copyFrom_localToLocal_shouldUseFilesCopy() throws Exception {
+        Path otherRoot = tempDir.resolve("other");
+        Files.createDirectories(otherRoot);
+        LocalFileStorage source = new LocalFileStorage(otherRoot);
+        byte[] payload = "copy-me".getBytes(StandardCharsets.UTF_8);
+        source.write("src/a.txt", new ByteArrayInputStream(payload));
+
+        storage.copyFrom(source, "src/a.txt", "dst/a.txt");
+        try (InputStream in = storage.open("dst/a.txt")) {
+            assertArrayEquals(payload, in.readAllBytes());
+        }
+        assertTrue(Files.isRegularFile(tempDir.resolve("dst/a.txt")));
+    }
+
+    @Test
+    void copyFrom_nonLocalSource_shouldUseMultipartSuperStreamCopy() throws Exception {
+        byte[] payload = "stream-copy".getBytes(StandardCharsets.UTF_8);
+        AtomicBoolean opened = new AtomicBoolean(false);
+        FileStorage remote = new FileStorage() {
+            @Override
+            public void write(String path, InputStream content) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public InputStream open(String path) {
+                opened.set(true);
+                return new ByteArrayInputStream(payload);
+            }
+
+            @Override
+            public void delete(String path) {
+                throw new UnsupportedOperationException();
+            }
+        };
+
+        storage.copyFrom(remote, "remote.bin", "out.bin");
+        assertTrue(opened.get());
+        try (InputStream in = storage.open("out.bin")) {
+            assertArrayEquals(payload, in.readAllBytes());
+        }
+        assertFalse(Files.exists(tempDir.resolve("remote.bin")));
     }
 
     @Test

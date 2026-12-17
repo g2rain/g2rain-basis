@@ -1,7 +1,7 @@
 package com.g2rain.basis.storage.local;
 
-import com.g2rain.basis.config.FileProperties;
 import com.g2rain.basis.enums.BasisErrorCode;
+import com.g2rain.basis.storage.FileStorage;
 import com.g2rain.basis.storage.MultipartStorage;
 import com.g2rain.basis.storage.StoragePart;
 import com.g2rain.common.exception.BusinessException;
@@ -28,18 +28,10 @@ public class LocalFileStorage implements MultipartStorage {
 
     private static final String PARTS_SUFFIX = ".parts";
 
-    private final String platform;
-
     private final Path root;
 
-    public LocalFileStorage(FileProperties.Local config) {
-        this.platform = config.getPlatform();
-        this.root = Path.of(config.getRoot()).toAbsolutePath().normalize();
-    }
-
-    @Override
-    public String platform() {
-        return platform;
+    public LocalFileStorage(Path root) {
+        this.root = root.toAbsolutePath().normalize();
     }
 
     @Override
@@ -72,6 +64,24 @@ public class LocalFileStorage implements MultipartStorage {
         } catch (IOException ex) {
             throw storageFailed(path, ex);
         }
+    }
+
+    @Override
+    public void copyFrom(FileStorage source, String sourcePath, String path) {
+        if (source instanceof LocalFileStorage localSource) {
+            Path target = resolve(path);
+            try {
+                Path parent = target.getParent();
+                if (Objects.nonNull(parent)) {
+                    Files.createDirectories(parent);
+                }
+                Files.copy(localSource.resolve(sourcePath), target, StandardCopyOption.REPLACE_EXISTING);
+            } catch (IOException ex) {
+                throw storageFailed(path, ex);
+            }
+            return;
+        }
+        MultipartStorage.super.copyFrom(source, sourcePath, path);
     }
 
     @Override

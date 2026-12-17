@@ -56,14 +56,19 @@ public class FileObjectPo extends BasePo {
     private String sha256;
 
     /**
-     * 存储实例名（配置中的 platform）
+     * 租户存储ID（file_storage.id）；暂存文件为空，位于当前工作区
      */
-    private String storage;
+    private Long storageId;
 
     /**
      * 存储内的相对路径
      */
     private String storagePath;
+
+    /**
+     * 保留方式[TRANSIENT:暂存（工作区，到期清理）, PERSISTENT:持久（租户存储）]
+     */
+    private String retention;
 
     /**
      * 公开标识[0:否, 1:是]；公开后可经公开地址免登录访问

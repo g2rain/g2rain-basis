@@ -31,4 +31,7 @@ public class FileUploadInitDto {
 
     @Schema(description = "所属机构；仅平台管理组织代其他机构上传时填写")
     private Long organId;
+
+    @Schema(description = "租户存储 ID；不传则写入工作区")
+    private Long storageId;
 }

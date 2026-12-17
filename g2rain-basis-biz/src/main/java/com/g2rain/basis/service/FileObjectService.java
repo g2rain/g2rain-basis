@@ -1,13 +1,16 @@
 package com.g2rain.basis.service;
 
+import com.g2rain.basis.dto.FileImportDto;
 import com.g2rain.basis.dto.FileObjectAddDto;
 import com.g2rain.basis.dto.FileObjectDto;
 import com.g2rain.basis.dto.FileObjectEditDto;
 import com.g2rain.basis.dto.FileObjectSelectDto;
+import com.g2rain.basis.dto.FileTransferDto;
 import com.g2rain.basis.dto.FileUploadCompleteDto;
 import com.g2rain.basis.dto.FileUploadInitDto;
 import com.g2rain.basis.vo.FileObjectVo;
 import com.g2rain.basis.vo.FilePartVo;
+import com.g2rain.basis.vo.FileTransferVo;
 import com.g2rain.basis.vo.FileUploadInitVo;
 import com.g2rain.common.model.PageData;
 import com.g2rain.common.model.PageSelectListDto;
@@ -81,10 +84,11 @@ public interface FileObjectService {
      * @param source     来源，缺省 UPLOAD
      * @param publicFlag 公开标识，缺省 0
      * @param organId    超管代传时指定机构
+     * @param storageId  租户存储 ID；不传则写入工作区
      * @return 文件 VO
      */
     FileObjectVo upload(MultipartFile file, @Nullable String source, @Nullable Byte publicFlag,
-                        @Nullable Long organId);
+                        @Nullable Long organId, @Nullable Long storageId);
 
     /**
      * 按 ID 批量查询。
@@ -194,4 +198,25 @@ public interface FileObjectService {
      * @return 影响行数（固定 1）
      */
     int abortMultipart(String uploadToken);
+
+    /**
+     * 按地址导入到工作区（暂存）。
+     *
+     * @param dto 导入入参
+     * @return 文件 VO
+     */
+    FileObjectVo importFromUrl(FileImportDto dto);
+
+    /**
+     * 将暂存文件转存到租户存储。
+     *
+     * @param dto 转存入参
+     * @return 每个文件的转存结果
+     */
+    List<FileTransferVo> transfer(FileTransferDto dto);
+
+    /**
+     * 清理过期暂存文件（存储对象 + 逻辑删除记录）。
+     */
+    void cleanupExpiredTransient();
 }

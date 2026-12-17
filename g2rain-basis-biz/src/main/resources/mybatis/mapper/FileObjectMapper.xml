@@ -18,8 +18,9 @@
         <result column="content_type" property="contentType" jdbcType="VARCHAR"/>
         <result column="size" property="size" jdbcType="BIGINT"/>
         <result column="sha256" property="sha256" jdbcType="CHAR"/>
-        <result column="storage" property="storage" jdbcType="VARCHAR"/>
+        <result column="storage_id" property="storageId" jdbcType="BIGINT"/>
         <result column="storage_path" property="storagePath" jdbcType="VARCHAR"/>
+        <result column="retention" property="retention" jdbcType="VARCHAR"/>
         <result column="public_flag" property="publicFlag" jdbcType="TINYINT"/>
         <result column="source" property="source" jdbcType="VARCHAR"/>
         <!-- deleteFlag字段（如果存在） -->
@@ -81,12 +82,16 @@
                         sha256
                         <include refid="directionClause"/>
                     </when>
-                    <when test="item.column == 'storage'">
-                        storage
+                    <when test="item.column == 'storageId'">
+                        storage_id
                         <include refid="directionClause"/>
                     </when>
                     <when test="item.column == 'storagePath'">
                         storage_path
+                        <include refid="directionClause"/>
+                    </when>
+                    <when test="item.column == 'retention'">
+                        retention
                         <include refid="directionClause"/>
                     </when>
                     <when test="item.column == 'publicFlag'">
@@ -110,7 +115,7 @@
         <!-- 基础字段 -->
         create_time, update_time,
         <!-- 业务字段 -->
-        organ_id, user_id, file_key, name, content_type, size, sha256, storage, storage_path, public_flag, source,
+        organ_id, user_id, file_key, name, content_type, size, sha256, storage_id, storage_path, retention, public_flag, source,
         <!-- deleteFlag字段（如果存在） -->
         delete_flag,
         <!-- version字段（如果存在） -->
@@ -121,7 +126,7 @@
         <!-- 基础字段值 -->
         #{createTime, jdbcType=TIMESTAMP}, #{updateTime, jdbcType=TIMESTAMP},
         <!-- 业务字段值 -->
-        #{organId, jdbcType=BIGINT}, #{userId, jdbcType=BIGINT}, #{fileKey, jdbcType=VARCHAR}, #{name, jdbcType=VARCHAR}, #{contentType, jdbcType=VARCHAR}, #{size, jdbcType=BIGINT}, #{sha256, jdbcType=CHAR}, #{storage, jdbcType=VARCHAR}, #{storagePath, jdbcType=VARCHAR}, #{publicFlag, jdbcType=TINYINT}, #{source, jdbcType=VARCHAR},
+        #{organId, jdbcType=BIGINT}, #{userId, jdbcType=BIGINT}, #{fileKey, jdbcType=VARCHAR}, #{name, jdbcType=VARCHAR}, #{contentType, jdbcType=VARCHAR}, #{size, jdbcType=BIGINT}, #{sha256, jdbcType=CHAR}, #{storageId, jdbcType=BIGINT}, #{storagePath, jdbcType=VARCHAR}, #{retention, jdbcType=VARCHAR}, #{publicFlag, jdbcType=TINYINT}, #{source, jdbcType=VARCHAR},
         <!-- deleteFlag字段值（如果存在，设置默认值为0） -->
         0,
         <!-- version字段值（如果存在，设置默认值为0） -->
@@ -159,11 +164,14 @@
             <if test="sha256 != null">
                 sha256 = #{sha256, jdbcType=CHAR},
             </if>
-            <if test="storage != null">
-                storage = #{storage, jdbcType=VARCHAR},
+            <if test="storageId != null">
+                storage_id = #{storageId, jdbcType=BIGINT},
             </if>
             <if test="storagePath != null">
                 storage_path = #{storagePath, jdbcType=VARCHAR},
+            </if>
+            <if test="retention != null">
+                retention = #{retention, jdbcType=VARCHAR},
             </if>
             <if test="publicFlag != null">
                 public_flag = #{publicFlag, jdbcType=TINYINT},
@@ -185,7 +193,7 @@
         <!-- 基础字段 -->
         create_time, update_time,
         <!-- 业务字段 -->
-        organ_id, user_id, file_key, name, content_type, size, sha256, storage, storage_path, public_flag, source,
+        organ_id, user_id, file_key, name, content_type, size, sha256, storage_id, storage_path, retention, public_flag, source,
         <!-- deleteFlag字段（如果存在） -->
         delete_flag,
         <!-- version字段（如果存在） -->
@@ -204,7 +212,7 @@
         <!-- 基础字段 -->
         create_time, update_time,
         <!-- 业务字段 -->
-        organ_id, user_id, file_key, name, content_type, size, sha256, storage, storage_path, public_flag, source,
+        organ_id, user_id, file_key, name, content_type, size, sha256, storage_id, storage_path, retention, public_flag, source,
         <!-- deleteFlag字段（如果存在） -->
         delete_flag,
         <!-- version字段（如果存在） -->
@@ -268,11 +276,14 @@
             <if test="sha256 != null">
                 AND sha256 = #{sha256, jdbcType=CHAR}
             </if>
-            <if test="storage != null">
-                AND storage = #{storage, jdbcType=VARCHAR}
+            <if test="storageId != null">
+                AND storage_id = #{storageId, jdbcType=BIGINT}
             </if>
             <if test="storagePath != null">
                 AND storage_path = #{storagePath, jdbcType=VARCHAR}
+            </if>
+            <if test="retention != null">
+                AND retention = #{retention, jdbcType=VARCHAR}
             </if>
             <if test="publicFlag != null">
                 AND public_flag = #{publicFlag, jdbcType=TINYINT}
@@ -299,7 +310,7 @@
         <!-- 基础字段 -->
         create_time, update_time,
         <!-- 业务字段 -->
-        organ_id, user_id, file_key, name, content_type, size, sha256, storage, storage_path, public_flag, source,
+        organ_id, user_id, file_key, name, content_type, size, sha256, storage_id, storage_path, retention, public_flag, source,
         <!-- deleteFlag字段（如果存在） -->
         delete_flag,
         <!-- version字段（如果存在） -->
@@ -312,7 +323,7 @@
             <!-- 基础字段值 -->
             #{item.createTime, jdbcType=TIMESTAMP}, #{item.updateTime, jdbcType=TIMESTAMP},
             <!-- 业务字段值 -->
-            #{item.organId, jdbcType=BIGINT}, #{item.userId, jdbcType=BIGINT}, #{item.fileKey, jdbcType=VARCHAR}, #{item.name, jdbcType=VARCHAR}, #{item.contentType, jdbcType=VARCHAR}, #{item.size, jdbcType=BIGINT}, #{item.sha256, jdbcType=CHAR}, #{item.storage, jdbcType=VARCHAR}, #{item.storagePath, jdbcType=VARCHAR}, #{item.publicFlag, jdbcType=TINYINT}, #{item.source, jdbcType=VARCHAR},
+            #{item.organId, jdbcType=BIGINT}, #{item.userId, jdbcType=BIGINT}, #{item.fileKey, jdbcType=VARCHAR}, #{item.name, jdbcType=VARCHAR}, #{item.contentType, jdbcType=VARCHAR}, #{item.size, jdbcType=BIGINT}, #{item.sha256, jdbcType=CHAR}, #{item.storageId, jdbcType=BIGINT}, #{item.storagePath, jdbcType=VARCHAR}, #{item.retention, jdbcType=VARCHAR}, #{item.publicFlag, jdbcType=TINYINT}, #{item.source, jdbcType=VARCHAR},
             <!-- deleteFlag字段值（如果存在，设置默认值为0） -->
             0,
             <!-- version字段值（如果存在，设置默认值为0） -->
@@ -356,11 +367,14 @@
             <if test="sha256 != null">
                 sha256 = #{sha256, jdbcType=CHAR},
             </if>
-            <if test="storage != null">
-                storage = #{storage, jdbcType=VARCHAR},
+            <if test="storageId != null">
+                storage_id = #{storageId, jdbcType=BIGINT},
             </if>
             <if test="storagePath != null">
                 storage_path = #{storagePath, jdbcType=VARCHAR},
+            </if>
+            <if test="retention != null">
+                retention = #{retention, jdbcType=VARCHAR},
             </if>
             <if test="publicFlag != null">
                 public_flag = #{publicFlag, jdbcType=TINYINT},
@@ -415,4 +429,40 @@
     <select id="selectListWithoutIsolation" parameterType="com.g2rain.basis.dto.FileObjectSelectDto" resultMap="BaseResultMap">
         <include refid="selectListBody"/>
     </select>
+
+    <!-- 是否仍有文件引用指定租户存储 -->
+    <select id="existsByStorageId" resultType="boolean">
+        SELECT EXISTS(
+            SELECT 1
+            FROM file_object
+            WHERE storage_id = #{storageId, jdbcType=BIGINT}
+            AND (delete_flag = 0 OR delete_flag IS NULL)
+        )
+    </select>
+
+    <!-- 分批查询过期暂存文件（忽略数据隔离） -->
+    <select id="selectExpiredTransientWithoutIsolation" resultMap="BaseResultMap">
+        SELECT
+        id, version,
+        create_time, update_time,
+        delete_flag,
+        organ_id, user_id, file_key, name, content_type, size, sha256, storage_id, storage_path, retention, public_flag, source
+        FROM file_object
+        WHERE retention = 'TRANSIENT'
+        AND create_time &lt; #{createTimeBefore, jdbcType=TIMESTAMP}
+        AND id &gt; #{afterId, jdbcType=BIGINT}
+        AND (delete_flag = 0 OR delete_flag IS NULL)
+        ORDER BY id ASC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 根据 ID 逻辑删除（忽略数据隔离） -->
+    <update id="deleteWithoutIsolation">
+        UPDATE file_object
+        <set>
+            delete_flag = 1, version = version + 1
+        </set>
+        WHERE id = #{id, jdbcType=BIGINT}
+        AND (delete_flag = 0 OR delete_flag IS NULL)
+    </update>
 </mapper>

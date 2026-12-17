@@ -70,6 +70,10 @@ mybatis:
     cache-enabled: true
     jdbc-type-for-null: NULL
 
+db-scheduler:
+  polling-interval: 15s
+  delay-startup-until-context-ready: true
+
 management:
   endpoints:
     web:
@@ -95,10 +99,14 @@ g2rain:
         block-empty-snapshot-when-existing: true
     file:
       storage:
-        default-platform: local-main
+        workspace: local-main
         local:
           - platform: local-main
             root: ./data/files
+      tenant-root: ./data/tenants
+      tenant-cache:
+        max-size: 100
+        expire-after-access: 30m
       max-size: 10MB
       link-ttl: 1h
       public-max-age: 7d

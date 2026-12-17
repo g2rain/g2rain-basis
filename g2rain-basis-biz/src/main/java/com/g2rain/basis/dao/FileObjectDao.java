@@ -5,7 +5,9 @@ import com.g2rain.basis.dto.FileObjectSelectDto;
 import com.g2rain.data.isolation.annotations.DataIsolation;
 import com.g2rain.data.isolation.annotations.IgnoreIsolation;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -109,4 +111,35 @@ public interface FileObjectDao {
      */
     @IgnoreIsolation
     List<FileObjectPo> selectListWithoutIsolation(FileObjectSelectDto selectDto);
+
+    /**
+     * 判断是否仍有文件引用指定租户存储。
+     *
+     * @param storageId 租户存储 ID
+     * @return 存在引用时为 true
+     */
+    boolean existsByStorageId(Long storageId);
+
+    /**
+     * 分批查询已过期的暂存文件（忽略数据隔离）。
+     *
+     * @param createTimeBefore 创建时间早于该时刻
+     * @param afterId          只查主键大于该值的记录（上一批最后一个 ID；首批传 0）
+     * @param limit            本批条数上限
+     * @return 实体列表
+     */
+    @IgnoreIsolation
+    List<FileObjectPo> selectExpiredTransientWithoutIsolation(
+        @Param("createTimeBefore") LocalDateTime createTimeBefore,
+        @Param("afterId") long afterId,
+        @Param("limit") int limit);
+
+    /**
+     * 根据 ID 逻辑删除（忽略数据隔离）。
+     *
+     * @param id 主键 ID
+     * @return 影响行数
+     */
+    @IgnoreIsolation
+    int deleteWithoutIsolation(@Param("id") Long id);
 }

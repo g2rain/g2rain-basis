@@ -1,15 +1,18 @@
 package com.g2rain.basis.controller;
 
 import com.g2rain.basis.api.FileObjectApi;
+import com.g2rain.basis.dto.FileImportDto;
 import com.g2rain.basis.dto.FileObjectAddDto;
 import com.g2rain.basis.dto.FileObjectDto;
 import com.g2rain.basis.dto.FileObjectEditDto;
 import com.g2rain.basis.dto.FileObjectSelectDto;
+import com.g2rain.basis.dto.FileTransferDto;
 import com.g2rain.basis.dto.FileUploadCompleteDto;
 import com.g2rain.basis.dto.FileUploadInitDto;
 import com.g2rain.basis.service.FileObjectService;
 import com.g2rain.basis.vo.FileObjectVo;
 import com.g2rain.basis.vo.FilePartVo;
+import com.g2rain.basis.vo.FileTransferVo;
 import com.g2rain.basis.vo.FileUploadInitVo;
 import com.g2rain.common.exception.SystemErrorCode;
 import com.g2rain.common.model.PageData;
@@ -88,8 +91,9 @@ public class FileObjectController implements FileObjectApi {
     }
 
     @Override
-    public Result<FileObjectVo> upload(MultipartFile file, String source, Byte publicFlag, Long organId) {
-        return Result.success(fileObjectService.upload(file, source, publicFlag, organId));
+    public Result<FileObjectVo> upload(MultipartFile file, String source, Byte publicFlag, Long organId,
+                                       Long storageId) {
+        return Result.success(fileObjectService.upload(file, source, publicFlag, organId, storageId));
     }
 
     @Override
@@ -152,6 +156,16 @@ public class FileObjectController implements FileObjectApi {
     @Override
     public Result<Integer> abortMultipart(String uploadToken) {
         return Result.success(fileObjectService.abortMultipart(uploadToken));
+    }
+
+    @Override
+    public Result<FileObjectVo> importFromUrl(FileImportDto dto) {
+        return Result.success(fileObjectService.importFromUrl(dto));
+    }
+
+    @Override
+    public Result<List<FileTransferVo>> transfer(FileTransferDto dto) {
+        return Result.success(fileObjectService.transfer(dto));
     }
 
     @GetMapping("/public/{fileKey}")

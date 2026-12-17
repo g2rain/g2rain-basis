@@ -1,10 +1,13 @@
 package com.g2rain.basis.api;
 
+import com.g2rain.basis.dto.FileImportDto;
 import com.g2rain.basis.dto.FileObjectSelectDto;
+import com.g2rain.basis.dto.FileTransferDto;
 import com.g2rain.basis.dto.FileUploadCompleteDto;
 import com.g2rain.basis.dto.FileUploadInitDto;
 import com.g2rain.basis.vo.FileObjectVo;
 import com.g2rain.basis.vo.FilePartVo;
+import com.g2rain.basis.vo.FileTransferVo;
 import com.g2rain.basis.vo.FileUploadInitVo;
 import com.g2rain.common.model.PageData;
 import com.g2rain.common.model.PageSelectListDto;
@@ -65,6 +68,7 @@ public interface FileObjectApi {
      * @param source     来源
      * @param publicFlag 公开标识
      * @param organId    超管代传机构
+     * @param storageId  租户存储 ID；不传则写入工作区
      * @return 文件 VO
      */
     @PostExchange(value = "/upload", contentType = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -72,7 +76,8 @@ public interface FileObjectApi {
     Result<FileObjectVo> upload(@RequestPart("file") MultipartFile file,
                                 @RequestParam(value = "source", required = false) String source,
                                 @RequestParam(value = "publicFlag", required = false) Byte publicFlag,
-                                @RequestParam(value = "organId", required = false) Long organId);
+                                @RequestParam(value = "organId", required = false) Long organId,
+                                @RequestParam(value = "storageId", required = false) Long storageId);
 
     /**
      * 按 ID 批量查询。
@@ -199,4 +204,24 @@ public interface FileObjectApi {
     @PostExchange("/multipart/abort")
     @Operation(summary = "取消分片上传", description = "删除已传分片")
     Result<Integer> abortMultipart(@RequestParam("uploadToken") String uploadToken);
+
+    /**
+     * 按地址导入到工作区。
+     *
+     * @param dto 导入入参
+     * @return 文件 VO
+     */
+    @PostExchange("/import")
+    @Operation(summary = "按地址导入", description = "流式下载后写入工作区（暂存）")
+    Result<FileObjectVo> importFromUrl(@RequestBody @Validated FileImportDto dto);
+
+    /**
+     * 转存到租户存储。
+     *
+     * @param dto 转存入参
+     * @return 每个文件的转存结果
+     */
+    @PostExchange("/transfer")
+    @Operation(summary = "转存文件", description = "将暂存文件复制到目标租户存储并改为持久")
+    Result<List<FileTransferVo>> transfer(@RequestBody @Validated FileTransferDto dto);
 }

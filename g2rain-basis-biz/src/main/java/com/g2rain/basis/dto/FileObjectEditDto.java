@@ -75,11 +75,10 @@ public class FileObjectEditDto {
     private String sha256;
 
     /**
-     * 存储实例名（配置中的 platform）
+     * 租户存储ID（file_storage.id）；暂存文件为空，位于当前工作区
      */
-    @Size(max = 32)
-    @Schema(description = "存储实例名（配置中的 platform）", maxLength = 32)
-    private String storage;
+    @Schema(description = "租户存储ID（file_storage.id）；暂存文件为空，位于当前工作区")
+    private Long storageId;
 
     /**
      * 存储内的相对路径
@@ -87,6 +86,13 @@ public class FileObjectEditDto {
     @Size(max = 512)
     @Schema(description = "存储内的相对路径", maxLength = 512)
     private String storagePath;
+
+    /**
+     * 保留方式[TRANSIENT:暂存（工作区，到期清理）, PERSISTENT:持久（租户存储）]
+     */
+    @Size(max = 16)
+    @Schema(description = "保留方式[TRANSIENT:暂存（工作区，到期清理）, PERSISTENT:持久（租户存储）]", maxLength = 16)
+    private String retention;
 
     /**
      * 公开标识[0:否, 1:是]；公开后可经公开地址免登录访问

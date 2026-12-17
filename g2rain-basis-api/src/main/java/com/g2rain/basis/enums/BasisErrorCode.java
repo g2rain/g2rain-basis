@@ -296,7 +296,19 @@ public enum BasisErrorCode implements ErrorCode {
     FILE_PART_INVALID("basis.40089", ErrorKind.INVALID_ARGUMENT, "分片不合法"),
 
     @Schema(description = "FILE_STORAGE_FAILED")
-    FILE_STORAGE_FAILED("basis.50206", ErrorKind.INTERNAL, "文件存储读写失败");
+    FILE_STORAGE_FAILED("basis.50206", ErrorKind.INTERNAL, "文件存储读写失败"),
+
+    @Schema(description = "FILE_STORAGE_UNAVAILABLE")
+    FILE_STORAGE_UNAVAILABLE("basis.40090", ErrorKind.FAILED_PRECONDITION, "存储不可用：{0:storageId}"),
+
+    @Schema(description = "FILE_STORAGE_IN_USE")
+    FILE_STORAGE_IN_USE("basis.40091", ErrorKind.FAILED_PRECONDITION, "存储仍有文件引用，无法删除"),
+
+    @Schema(description = "FILE_IMPORT_REJECTED")
+    FILE_IMPORT_REJECTED("basis.40092", ErrorKind.INVALID_ARGUMENT, "导入地址不被允许"),
+
+    @Schema(description = "FILE_IMPORT_FAILED")
+    FILE_IMPORT_FAILED("basis.40093", ErrorKind.FAILED_PRECONDITION, "按地址导入失败");
 
     private final String code;
 

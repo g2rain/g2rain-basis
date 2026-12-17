@@ -1,5 +1,6 @@
 package com.g2rain.basis.config;
 
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 import org.jspecify.annotations.Nullable;
@@ -62,14 +63,49 @@ public class FileProperties {
      */
     private Multipart multipart = new Multipart();
 
+    /**
+     * 租户本地存储根目录。
+     */
+    private String tenantRoot = "./data/tenants";
+
+    /**
+     * 租户存储实例缓存。
+     */
+    private TenantCache tenantCache = new TenantCache();
+
+    /**
+     * 工作区保留策略（与 {@code storage.workspace} 实例名无关）。
+     */
+    private Workspace workspace = new Workspace();
+
+    /**
+     * 暂存文件清理。
+     */
+    private Cleanup cleanup = new Cleanup();
+
+    /**
+     * 按地址导入（yaml 键 {@code import}）。
+     */
+    @Getter(AccessLevel.NONE)
+    @Setter(AccessLevel.NONE)
+    private Import importConfig = new Import();
+
+    public Import getImport() {
+        return importConfig;
+    }
+
+    public void setImport(Import importConfig) {
+        this.importConfig = importConfig;
+    }
+
     @Getter
     @Setter
     public static class Storage {
 
         /**
-         * 缺省存储实例名。
+         * 工作区存储实例名。
          */
-        private String defaultPlatform = "local-main";
+        private String workspace = "local-main";
 
         /**
          * 本地磁盘实例列表。
@@ -82,7 +118,7 @@ public class FileProperties {
     public static class Local {
 
         /**
-         * 实例名（写入 {@code file_object.storage}）。
+         * 实例名（工作区配置中的 platform）。
          */
         private String platform;
 
@@ -110,5 +146,70 @@ public class FileProperties {
          * 分片上传凭证有效期。
          */
         private Duration ttl = Duration.ofHours(24);
+    }
+
+    @Getter
+    @Setter
+    public static class TenantCache {
+
+        /**
+         * 租户存储实例缓存条数上限。
+         */
+        private long maxSize = 100;
+
+        /**
+         * 租户存储实例空闲淘汰时间。
+         */
+        private Duration expireAfterAccess = Duration.ofMinutes(30);
+    }
+
+    @Getter
+    @Setter
+    public static class Workspace {
+
+        /**
+         * 暂存文件保留时长。
+         */
+        private Duration ttl = Duration.ofDays(30);
+    }
+
+    @Getter
+    @Setter
+    public static class Cleanup {
+
+        /**
+         * 清理任务 cron（Spring 六段式），缺省每天 03:00。
+         */
+        private String cron = "0 0 3 * * *";
+
+        /**
+         * 每批清理条数上限。
+         */
+        private int batchSize = 100;
+    }
+
+    @Getter
+    @Setter
+    public static class Import {
+
+        /**
+         * 单文件上限，缺省与分片上传一致。
+         */
+        private DataSize maxSize = DataSize.ofGigabytes(2);
+
+        /**
+         * 连接超时。
+         */
+        private Duration connectTimeout = Duration.ofSeconds(5);
+
+        /**
+         * 读取超时。
+         */
+        private Duration readTimeout = Duration.ofSeconds(60);
+
+        /**
+         * 手动跟随重定向的跳数上限。
+         */
+        private int maxRedirects = 5;
     }
 }

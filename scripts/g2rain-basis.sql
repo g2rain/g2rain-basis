@@ -640,7 +640,28 @@ CREATE TABLE `anonymous_visitor` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT=                             '匿名访客表';
 
 -- =============================================
--- 28. 文件库表 (file_object)
+-- 28. 租户存储配置表 (file_storage)
+-- =============================================
+DROP TABLE IF EXISTS `file_storage`;
+
+CREATE TABLE `file_storage` (
+    `id` BIGINT NOT NULL COMMENT                                                                        '存储配置标识',
+    `organ_id` BIGINT NOT NULL COMMENT                                                                  '机构标识（租户机构）',
+    `name` VARCHAR(64) NOT NULL COMMENT                                                                 '存储名称（同机构唯一）',
+    `type` VARCHAR(32) NOT NULL COMMENT                                                                 '存储类型[LOCAL:本地磁盘]',
+    `config` JSON NOT NULL COMMENT                                                                      '类型专有配置；LOCAL 为 {"dir": "目录名"}',
+    `status` VARCHAR(32) NOT NULL DEFAULT 'ACTIVE' COMMENT                                              '状态[ACTIVE:有效, INACTIVE:停用]',
+    `description` VARCHAR(512) DEFAULT NULL COMMENT                                                     '说明',
+    `create_time` TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP COMMENT                                      '创建时间',
+    `update_time` TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT          '更新时间',
+    `version` INT NOT NULL DEFAULT 0 COMMENT                                                            '记录版本',
+    `delete_flag` TINYINT NOT NULL DEFAULT 0 COMMENT                                                    '删除标识[0:未删除, 1:已删除]',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_organ_name` (`organ_id`, `name`, (IF(delete_flag = 0, 0, NULL)))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT=                             '租户存储配置表';
+
+-- =============================================
+-- 29. 文件库表 (file_object)
 -- =============================================
 DROP TABLE IF EXISTS `file_object`;
 
@@ -653,8 +674,9 @@ CREATE TABLE `file_object` (
     `content_type` VARCHAR(128) NOT NULL COMMENT                                                        '按内容识别的 MIME 类型',
     `size` BIGINT NOT NULL COMMENT                                                                      '字节数',
     `sha256` CHAR(64) NOT NULL COMMENT                                                                  '内容摘要（十六进制）',
-    `storage` VARCHAR(32) NOT NULL COMMENT                                                              '存储实例名（配置中的 platform）',
+    `storage_id` BIGINT DEFAULT NULL COMMENT                                                            '租户存储ID（file_storage.id）；暂存文件为空，位于当前工作区',
     `storage_path` VARCHAR(512) NOT NULL COMMENT                                                        '存储内的相对路径',
+    `retention` VARCHAR(16) NOT NULL COMMENT                                                            '保留方式[TRANSIENT:暂存（工作区，到期清理）, PERSISTENT:持久（租户存储）]',
     `public_flag` TINYINT NOT NULL DEFAULT 0 COMMENT                                                    '公开标识[0:否, 1:是]；公开后可经公开地址免登录访问',
     `source` VARCHAR(32) NOT NULL COMMENT                                                               '来源[UPLOAD:上传, GENERATED:生成]',
     `create_time` TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP COMMENT                                      '创建时间',
@@ -663,8 +685,34 @@ CREATE TABLE `file_object` (
     `delete_flag` TINYINT NOT NULL DEFAULT 0 COMMENT                                                    '删除标识[0:未删除, 1:已删除]',
     PRIMARY KEY (`id`),
     UNIQUE KEY `uk_file_key` (`file_key`, (IF(delete_flag = 0, 0, NULL))),
-    INDEX `idx_organ_user` (`organ_id`, `user_id`, (IF(delete_flag = 0, 0, NULL)))
+    INDEX `idx_organ_user` (`organ_id`, `user_id`, (IF(delete_flag = 0, 0, NULL))),
+    INDEX `idx_retention_create_time` (`retention`, `create_time`, (IF(delete_flag = 0, 0, NULL))),
+    INDEX `idx_storage_id` (`storage_id`, (IF(delete_flag = 0, 0, NULL)))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT=                             '文件库';
+
+-- =============================================
+-- 30. db-scheduler 调度表 (scheduled_tasks，第三方库固定结构，不生成 CRUD)
+-- =============================================
+DROP TABLE IF EXISTS `scheduled_tasks`;
+
+CREATE TABLE `scheduled_tasks` (
+    `task_name` VARCHAR(100) NOT NULL COMMENT                                                           '任务类型名',
+    `task_instance` VARCHAR(100) NOT NULL COMMENT                                                       '任务实例标识',
+    `task_data` BLOB COMMENT                                                                            '任务数据（序列化）',
+    `execution_time` DATETIME(6) NOT NULL COMMENT                                                       '下次执行时间',
+    `picked` BOOLEAN NOT NULL COMMENT                                                                   '是否已被节点领取',
+    `picked_by` VARCHAR(50) COMMENT                                                                     '领取节点',
+    `last_success` DATETIME(6) NULL COMMENT                                                             '最近成功时间',
+    `last_failure` DATETIME(6) NULL COMMENT                                                             '最近失败时间',
+    `consecutive_failures` INT COMMENT                                                                  '连续失败次数',
+    `last_heartbeat` DATETIME(6) NULL COMMENT                                                           '执行中心跳时间',
+    `version` BIGINT NOT NULL COMMENT                                                                   '乐观锁版本',
+    `priority` SMALLINT COMMENT                                                                         '优先级',
+    PRIMARY KEY (`task_name`, `task_instance`),
+    INDEX `execution_time_idx` (`execution_time`),
+    INDEX `last_heartbeat_idx` (`last_heartbeat`),
+    INDEX `priority_execution_time_idx` (`priority` DESC, `execution_time` ASC)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT=                             'db-scheduler 调度表';
 
 -- 账号
 INSERT INTO `passport`

@@ -46,13 +46,13 @@ class FileObjectControllerMultipartTest {
     void upload_multipart_shouldHitController() throws Exception {
         FileObjectVo vo = new FileObjectVo();
         vo.setId(1L);
-        when(fileObjectService.upload(any(), any(), any(), any())).thenReturn(vo);
+        when(fileObjectService.upload(any(), any(), any(), any(), any())).thenReturn(vo);
 
         mockMvc.perform(multipart("/file_object/upload")
                 .file(new MockMultipartFile("file", "a.txt", "text/plain", "hi".getBytes())))
             .andExpect(status().isOk());
 
-        verify(fileObjectService).upload(any(), any(), any(), any());
+        verify(fileObjectService).upload(any(), any(), any(), any(), any());
     }
 
     @Test

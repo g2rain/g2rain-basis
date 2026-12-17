@@ -92,6 +92,7 @@
         <g2rain.starter.http.service.version>1.0.7</g2rain.starter.http.service.version>
         <g2rain.crafter.version>1.0.10</g2rain.crafter.version>
         <tika.version>4.2.0</tika.version>
+        <db-scheduler.version>17.3.0</db-scheduler.version>
         <flatten.maven.plugin.version>1.8.0</flatten.maven.plugin.version>
         <maven.source.plugin.version>3.4.0</maven.source.plugin.version>
         <maven.compiler.release>25</maven.compiler.release>
@@ -198,6 +199,11 @@
                 <groupId>org.apache.tika</groupId>
                 <artifactId>tika-core</artifactId>
                 <version>${tika.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.github.kagkarlsson</groupId>
+                <artifactId>db-scheduler-spring-boot-4-starter</artifactId>
+                <version>${db-scheduler.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

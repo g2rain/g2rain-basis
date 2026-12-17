@@ -4,13 +4,16 @@ import com.g2rain.basis.config.FileProperties;
 import com.g2rain.basis.converter.FileObjectConverter;
 import com.g2rain.basis.dao.FileObjectDao;
 import com.g2rain.basis.dao.po.FileObjectPo;
+import com.g2rain.basis.dto.FileImportDto;
 import com.g2rain.basis.dto.FileObjectAddDto;
 import com.g2rain.basis.dto.FileObjectDto;
 import com.g2rain.basis.dto.FileObjectEditDto;
 import com.g2rain.basis.dto.FileObjectSelectDto;
+import com.g2rain.basis.dto.FileTransferDto;
 import com.g2rain.basis.dto.FileUploadCompleteDto;
 import com.g2rain.basis.dto.FileUploadInitDto;
 import com.g2rain.basis.enums.BasisErrorCode;
+import com.g2rain.basis.enums.FileRetention;
 import com.g2rain.basis.enums.FileSource;
 import com.g2rain.basis.service.FileObjectService;
 import com.g2rain.basis.storage.FileStorage;
@@ -20,6 +23,7 @@ import com.g2rain.basis.storage.StorageRegistry;
 import com.g2rain.basis.utils.BasisUtils;
 import com.g2rain.basis.vo.FileObjectVo;
 import com.g2rain.basis.vo.FilePartVo;
+import com.g2rain.basis.vo.FileTransferVo;
 import com.g2rain.basis.vo.FileUploadInitVo;
 import com.g2rain.common.exception.BusinessException;
 import com.g2rain.common.exception.SystemErrorCode;
@@ -36,8 +40,10 @@ import com.g2rain.common.validation.Validations;
 import com.g2rain.common.web.PrincipalContextHolder;
 import com.g2rain.mybatis.pagination.PageContext;
 import com.g2rain.mybatis.pagination.model.Page;
+import jakarta.annotation.PostConstruct;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.io.input.BoundedInputStream;
 import org.apache.tika.Tika;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -56,6 +62,12 @@ import javax.crypto.spec.SecretKeySpec;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.InetAddress;
+import java.net.URI;
+import java.net.UnknownHostException;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.security.DigestInputStream;
 import java.security.InvalidKeyException;
@@ -65,11 +77,15 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
+import java.util.function.Function;
 
 /**
  * 文件库服务实现类
@@ -107,6 +123,15 @@ public class FileObjectServiceImpl implements FileObjectService {
 
     private static final byte PUBLIC_NO = 0;
 
+    private static final String SCHEME_HTTP = "http";
+
+    private static final String SCHEME_HTTPS = "https";
+
+    private static final Set<String> BLOCKED_HOSTS = Set.of(
+        "metadata.google.internal",
+        "metadata.goog"
+    );
+
     @Resource(name = "fileObjectDao")
     private FileObjectDao fileObjectDao;
 
@@ -118,10 +143,28 @@ public class FileObjectServiceImpl implements FileObjectService {
 
     private IdGenerator idGenerator;
 
+    /**
+     * 导入 HTTP 客户端（只构建一次；响应体流式读取，不能按次关闭）。
+     */
+    private HttpClient importHttpClient;
+
+    /**
+     * 导入 HTTP 拉取；测试可替换，避免连外网。
+     */
+    private Function<URI, ImportHttpResult> importHttp = this::httpGet;
+
     @Qualifier("idGenerator")
     @Autowired(required = false)
     public void setIdGenerator(IdGenerator idGenerator) {
         this.idGenerator = idGenerator;
+    }
+
+    @PostConstruct
+    void initImportHttpClient() {
+        this.importHttpClient = HttpClient.newBuilder()
+            .followRedirects(HttpClient.Redirect.NEVER)
+            .connectTimeout(fileProperties.getImport().getConnectTimeout())
+            .build();
     }
 
     @Override
@@ -211,7 +254,7 @@ public class FileObjectServiceImpl implements FileObjectService {
 
     @Override
     public FileObjectVo upload(MultipartFile file, @Nullable String source, @Nullable Byte publicFlag,
-                               @Nullable Long organId) {
+                               @Nullable Long organId, @Nullable Long storageId) {
         long size = file.getSize();
         DataSize maxSize = fileProperties.getMaxSize();
         if (size > maxSize.toBytes()) {
@@ -219,21 +262,67 @@ public class FileObjectServiceImpl implements FileObjectService {
         }
         String fileName = sanitizeFileName(file.getOriginalFilename());
         Long resolvedOrganId = resolveOrganId(organId);
-        String fileKey = BasisUtils.randomKey(FILE_KEY_PREFIX, FILE_KEY_LENGTH);
-        String storagePath = buildStoragePath(resolvedOrganId, fileKey);
-        FileStorage storage = storageRegistry.current();
-        String contentType = detectContentType(file, fileName);
-        String sha256 = writeWithDigest(storage, storagePath, file);
-        FileObjectPo entity = newFileObject(resolvedOrganId, fileKey, fileName, contentType,
-            size, sha256, storage.platform(), storagePath,
-            resolvePublicFlag(publicFlag), resolveSource(source));
-        try {
-            insertEntity(entity);
-        } catch (RuntimeException ex) {
-            safeDelete(storage, storagePath);
-            throw ex;
+        try (InputStream in = file.getInputStream()) {
+            return writeNewFile(in, fileName, maxSize.toBytes(), maxSize.toString(), storageId, resolvedOrganId,
+                resolveSource(source), resolvePublicFlag(publicFlag));
+        } catch (IOException ex) {
+            throw new BusinessException(BasisErrorCode.FILE_STORAGE_FAILED, ex, fileName);
         }
-        return FileObjectConverter.INSTANCE.po2vo(entity);
+    }
+
+    @Override
+    public FileObjectVo importFromUrl(FileImportDto dto) {
+        String fileName = sanitizeFileName(dto.getName());
+        Long organId = resolveOrganId(null);
+        DataSize maxSize = fileProperties.getImport().getMaxSize();
+        try (InputStream body = downloadImport(dto.getUrl())) {
+            return writeNewFile(body, fileName, maxSize.toBytes(), maxSize.toString(), null, organId,
+                resolveSource(dto.getSource()), PUBLIC_NO);
+        } catch (BusinessException ex) {
+            throw ex;
+        } catch (IOException | RuntimeException ex) {
+            log.warn("file import failed, url={}", dto.getUrl(), ex);
+            throw new BusinessException(BasisErrorCode.FILE_IMPORT_FAILED);
+        }
+    }
+
+    @Override
+    public List<FileTransferVo> transfer(FileTransferDto dto) {
+        List<Long> fileIds = dto.getFileIds();
+        Asserts.isTrue(fileIds.size() <= fileProperties.getMaxBatch(), SystemErrorCode.PARAM_EXCEEDS_RANGE,
+            fileIds.size(), "1-" + fileProperties.getMaxBatch());
+        Long storageId = dto.getStorageId();
+        List<FileTransferVo> results = new ArrayList<>(fileIds.size());
+        for (Long fileId : fileIds) {
+            results.add(transferOne(fileId, storageId));
+        }
+        return results;
+    }
+
+    @Override
+    public void cleanupExpiredTransient() {
+        LocalDateTime cutoff = Moments.now().minus(fileProperties.getWorkspace().getTtl());
+        int batchSize = fileProperties.getCleanup().getBatchSize();
+        long afterId = 0L;
+        while (true) {
+            List<FileObjectPo> batch = fileObjectDao.selectExpiredTransientWithoutIsolation(cutoff, afterId, batchSize);
+            if (Collections.isEmpty(batch)) {
+                return;
+            }
+            for (FileObjectPo po : batch) {
+                try {
+                    storageRegistry.of(po).delete(po.getStoragePath());
+                    fileObjectDao.deleteWithoutIsolation(po.getId());
+                } catch (RuntimeException ex) {
+                    log.warn("failed to cleanup transient file, id={}, path={}",
+                        po.getId(), po.getStoragePath(), ex);
+                }
+            }
+            afterId = batch.getLast().getId();
+            if (batch.size() < batchSize) {
+                return;
+            }
+        }
     }
 
     @Override
@@ -324,10 +413,11 @@ public class FileObjectServiceImpl implements FileObjectService {
         Long userId = PrincipalContextHolder.getUserId();
         String fileKey = BasisUtils.randomKey(FILE_KEY_PREFIX, FILE_KEY_LENGTH);
         String storagePath = buildStoragePath(organId, fileKey);
-        MultipartStorage storage = storageRegistry.multipart(storageRegistry.current().platform());
+        Long storageId = dto.getStorageId();
+        MultipartStorage storage = storageRegistry.multipart(resolveWriteStorage(storageId, organId));
         String uploadId = storage.initiateParts(storagePath);
         long expires = Instant.now().getEpochSecond() + fileProperties.getMultipart().getTtl().toSeconds();
-        UploadToken token = new UploadToken(organId, userId, fileKey, storagePath, storage.platform(),
+        UploadToken token = new UploadToken(organId, userId, fileKey, storagePath, storageId,
             uploadId, expires, sanitizeFileName(dto.getName()), size);
         return new FileUploadInitVo(issueUploadToken(token), fileProperties.getMultipart().getPartSize().toBytes());
     }
@@ -346,7 +436,7 @@ public class FileObjectServiceImpl implements FileObjectService {
             log.warn("multipart part too large, size={}, limit={}", file.getSize(), partSizeLimit);
             throw new BusinessException(BasisErrorCode.FILE_PART_INVALID);
         }
-        MultipartStorage storage = storageRegistry.multipart(token.storage());
+        MultipartStorage storage = storageRegistry.multipart(resolveWriteStorage(token.storageId(), token.organId()));
         try (InputStream in = file.getInputStream()) {
             storage.writePart(token.storagePath(), token.uploadId(), partNumber, in);
         } catch (IOException ex) {
@@ -359,7 +449,7 @@ public class FileObjectServiceImpl implements FileObjectService {
     public List<FilePartVo> listParts(String uploadToken) {
         UploadToken token = parseUploadToken(uploadToken);
         assertCurrentOrgan(token.organId());
-        MultipartStorage storage = storageRegistry.multipart(token.storage());
+        MultipartStorage storage = storageRegistry.multipart(resolveWriteStorage(token.storageId(), token.organId()));
         List<StoragePart> parts = storage.listParts(token.storagePath(), token.uploadId());
         return parts.stream()
             .map(part -> new FilePartVo(part.partNumber(), part.size()))
@@ -370,7 +460,7 @@ public class FileObjectServiceImpl implements FileObjectService {
     public FileObjectVo completeMultipart(FileUploadCompleteDto dto) {
         UploadToken token = parseUploadToken(dto.getUploadToken());
         assertCurrentOrgan(token.organId());
-        MultipartStorage storage = storageRegistry.multipart(token.storage());
+        MultipartStorage storage = storageRegistry.multipart(resolveWriteStorage(token.storageId(), token.organId()));
         List<StoragePart> parts = storage.listParts(token.storagePath(), token.uploadId());
         assertPartsComplete(parts, token.size(), fileProperties.getMultipart().getPartSize().toBytes());
         storage.completeParts(token.storagePath(), token.uploadId());
@@ -388,7 +478,7 @@ public class FileObjectServiceImpl implements FileObjectService {
             throw new BusinessException(BasisErrorCode.FILE_STORAGE_FAILED, ex, token.storagePath());
         }
         FileObjectPo entity = newFileObject(token.organId(), token.fileKey(), token.name(), contentType,
-            token.size(), sha256, token.storage(), token.storagePath(),
+            token.size(), sha256, token.storageId(), token.storagePath(),
             resolvePublicFlag(dto.getPublicFlag()), resolveSource(dto.getSource()));
         entity.setUserId(token.userId());
         try {
@@ -404,7 +494,7 @@ public class FileObjectServiceImpl implements FileObjectService {
     public int abortMultipart(String uploadToken) {
         UploadToken token = parseUploadToken(uploadToken);
         assertCurrentOrgan(token.organId());
-        MultipartStorage storage = storageRegistry.multipart(token.storage());
+        MultipartStorage storage = storageRegistry.multipart(resolveWriteStorage(token.storageId(), token.organId()));
         storage.abortParts(token.storagePath(), token.uploadId());
         return 1;
     }
@@ -450,7 +540,14 @@ public class FileObjectServiceImpl implements FileObjectService {
     }
 
     private FileStorage storageOf(FileObjectPo po) {
-        return storageRegistry.of(po.getStorage());
+        return storageRegistry.of(po);
+    }
+
+    private FileStorage resolveWriteStorage(@Nullable Long storageId, Long organId) {
+        if (Objects.isNull(storageId)) {
+            return storageRegistry.workspace();
+        }
+        return storageRegistry.tenant(storageId, organId);
     }
 
     private @Nullable FileObjectPo findByFileKeyWithoutIsolation(String fileKey) {
@@ -506,25 +603,256 @@ public class FileObjectServiceImpl implements FileObjectService {
         return organId + "/" + LocalDate.now().format(PATH_DATE) + "/" + fileKey;
     }
 
-    private String detectContentType(MultipartFile file, String fileName) {
-        try (InputStream in = file.getInputStream()) {
-            return TIKA.detect(in, fileName);
-        } catch (IOException ex) {
-            throw new BusinessException(BasisErrorCode.FILE_STORAGE_FAILED, ex, fileName);
+    private FileTransferVo transferOne(Long fileId, Long storageId) {
+        FileObjectPo po = fileObjectDao.selectById(fileId);
+        if (Objects.isNull(po)) {
+            return new FileTransferVo(fileId, false);
         }
+        if (FileRetention.PERSISTENT.name().equals(po.getRetention())) {
+            return new FileTransferVo(fileId, false);
+        }
+        String oldPath = po.getStoragePath();
+        FileStorage source = storageRegistry.of(po);
+        FileStorage target = storageRegistry.tenant(storageId, po.getOrganId());
+        String newPath = buildStoragePath(po.getOrganId(), po.getFileKey());
+        target.copyFrom(source, oldPath, newPath);
+        FileObjectPo update = new FileObjectPo();
+        update.setId(po.getId());
+        update.setStorageId(storageId);
+        update.setStoragePath(newPath);
+        update.setRetention(FileRetention.PERSISTENT.name());
+        update.setUpdateTime(Moments.now());
+        int success = fileObjectDao.update(update);
+        Asserts.greaterThan(success, 0, SystemErrorCode.UPDATE_DATA_ERROR, fileId);
+        try {
+            source.delete(oldPath);
+        } catch (RuntimeException ex) {
+            log.warn("failed to delete workspace object after transfer, id={}, path={}", fileId, oldPath, ex);
+        }
+        return new FileTransferVo(fileId, true);
     }
 
-    private String writeWithDigest(FileStorage storage, String storagePath, MultipartFile file) {
-        try (InputStream in = file.getInputStream()) {
+    private FileObjectVo writeNewFile(InputStream content, String fileName, long maxBytes, String maxLabel,
+                                      @Nullable Long storageId, Long organId, String source, byte publicFlag) {
+        String fileKey = BasisUtils.randomKey(FILE_KEY_PREFIX, FILE_KEY_LENGTH);
+        String storagePath = buildStoragePath(organId, fileKey);
+        FileStorage storage = resolveWriteStorage(storageId, organId);
+        BoundedInputStream limited;
+        try {
+            limited = BoundedInputStream.builder()
+                .setInputStream(content)
+                .setMaxCount(maxBytes + 1)
+                .setOnMaxCount((_, _) -> {
+                    throw new BusinessException(BasisErrorCode.FILE_TOO_LARGE, maxLabel);
+                })
+                .get();
+        } catch (IOException ex) {
+            throw new BusinessException(BasisErrorCode.FILE_STORAGE_FAILED, ex, storagePath);
+        }
+        String sha256;
+        try {
+            sha256 = writeWithDigest(storage, storagePath, limited);
+        } catch (RuntimeException ex) {
+            safeDelete(storage, storagePath);
+            throw ex;
+        }
+        long size = limited.getCount();
+        String contentType;
+        try (InputStream in = storage.open(storagePath)) {
+            contentType = TIKA.detect(in, fileName);
+        } catch (IOException ex) {
+            safeDelete(storage, storagePath);
+            throw new BusinessException(BasisErrorCode.FILE_STORAGE_FAILED, ex, storagePath);
+        }
+        FileObjectPo entity = newFileObject(organId, fileKey, fileName, contentType,
+            size, sha256, storageId, storagePath, publicFlag, source);
+        try {
+            insertEntity(entity);
+        } catch (RuntimeException ex) {
+            safeDelete(storage, storagePath);
+            throw ex;
+        }
+        return FileObjectConverter.INSTANCE.po2vo(entity);
+    }
+
+    private String writeWithDigest(FileStorage storage, String storagePath, InputStream content) {
+        try {
             MessageDigest digest = MessageDigest.getInstance(SHA_256);
-            DigestInputStream digestStream = new DigestInputStream(in, digest);
+            DigestInputStream digestStream = new DigestInputStream(content, digest);
             storage.write(storagePath, digestStream);
             return HexFormat.of().formatHex(digest.digest());
         } catch (NoSuchAlgorithmException ex) {
             throw new BusinessException(SystemErrorCode.SYSTEM_INTERNAL_ERROR, ex.getMessage());
-        } catch (IOException ex) {
+        } catch (BusinessException ex) {
+            throw ex;
+        } catch (RuntimeException ex) {
             throw new BusinessException(BasisErrorCode.FILE_STORAGE_FAILED, ex, storagePath);
         }
+    }
+
+    private InputStream downloadImport(String url) {
+        URI current;
+        try {
+            current = URI.create(url);
+        } catch (IllegalArgumentException ex) {
+            log.warn("file import rejected, invalid url={}", url);
+            throw new BusinessException(BasisErrorCode.FILE_IMPORT_REJECTED);
+        }
+        int maxRedirects = fileProperties.getImport().getMaxRedirects();
+        long maxBytes = fileProperties.getImport().getMaxSize().toBytes();
+        for (int hop = 0; hop <= maxRedirects; hop++) {
+            validateImportUri(current);
+            ImportHttpResult response;
+            try {
+                response = importHttp.apply(current);
+            } catch (BusinessException ex) {
+                throw ex;
+            } catch (RuntimeException ex) {
+                log.warn("file import failed, url={}", current, ex);
+                throw new BusinessException(BasisErrorCode.FILE_IMPORT_FAILED);
+            }
+            int status = response.status();
+            if (status >= 300 && status < 400) {
+                String location = response.location();
+                closeQuietly(response.body());
+                if (Strings.isBlank(location)) {
+                    log.warn("file import failed, redirect without location, url={}", current);
+                    throw new BusinessException(BasisErrorCode.FILE_IMPORT_FAILED);
+                }
+                if (hop == maxRedirects) {
+                    log.warn("file import rejected, too many redirects, url={}", url);
+                    throw new BusinessException(BasisErrorCode.FILE_IMPORT_REJECTED);
+                }
+                current = current.resolve(location);
+                continue;
+            }
+            if (status < 200 || status >= 300) {
+                closeQuietly(response.body());
+                log.warn("file import failed, status={}, url={}", status, current);
+                throw new BusinessException(BasisErrorCode.FILE_IMPORT_FAILED);
+            }
+            InputStream body = response.body();
+            if (Objects.isNull(body)) {
+                log.warn("file import failed, empty body, url={}", current);
+                throw new BusinessException(BasisErrorCode.FILE_IMPORT_FAILED);
+            }
+            Long contentLength = response.contentLength();
+            if (Objects.nonNull(contentLength) && contentLength > maxBytes) {
+                closeQuietly(body);
+                throw new BusinessException(BasisErrorCode.FILE_TOO_LARGE,
+                    fileProperties.getImport().getMaxSize().toString());
+            }
+            return body;
+        }
+        log.warn("file import rejected, too many redirects, url={}", url);
+        throw new BusinessException(BasisErrorCode.FILE_IMPORT_REJECTED);
+    }
+
+    private ImportHttpResult httpGet(URI uri) {
+        FileProperties.Import importProps = fileProperties.getImport();
+        HttpRequest request = HttpRequest.newBuilder(uri)
+            .timeout(importProps.getReadTimeout())
+            .GET()
+            .build();
+        try {
+            HttpResponse<InputStream> response = importHttpClient.send(request,
+                HttpResponse.BodyHandlers.ofInputStream());
+            long contentLength = response.headers().firstValueAsLong(HttpHeaders.CONTENT_LENGTH).orElse(-1L);
+            return new ImportHttpResult(
+                response.statusCode(),
+                response.headers().firstValue(HttpHeaders.LOCATION).orElse(null),
+                contentLength >= 0 ? contentLength : null,
+                response.body());
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new BusinessException(BasisErrorCode.FILE_IMPORT_FAILED);
+        } catch (IOException ex) {
+            throw new BusinessException(BasisErrorCode.FILE_IMPORT_FAILED, ex);
+        }
+    }
+
+    static void validateImportUri(URI uri) {
+        String scheme = uri.getScheme();
+        if (Objects.isNull(scheme)) {
+            throw new BusinessException(BasisErrorCode.FILE_IMPORT_REJECTED);
+        }
+        String normalized = scheme.toLowerCase(Locale.ROOT);
+        if (!normalized.equals(SCHEME_HTTP) && !normalized.equals(SCHEME_HTTPS)) {
+            throw new BusinessException(BasisErrorCode.FILE_IMPORT_REJECTED);
+        }
+        String host = uri.getHost();
+        if (Strings.isBlank(host)) {
+            throw new BusinessException(BasisErrorCode.FILE_IMPORT_REJECTED);
+        }
+        String hostLower = host.toLowerCase(Locale.ROOT);
+        if (BLOCKED_HOSTS.contains(hostLower)) {
+            throw new BusinessException(BasisErrorCode.FILE_IMPORT_REJECTED);
+        }
+        InetAddress[] addresses;
+        try {
+            addresses = InetAddress.getAllByName(host);
+        } catch (UnknownHostException ex) {
+            log.warn("file import failed, resolve host={}, url={}", host, uri);
+            throw new BusinessException(BasisErrorCode.FILE_IMPORT_FAILED);
+        }
+        for (InetAddress address : addresses) {
+            if (isBlockedAddress(address)) {
+                throw new BusinessException(BasisErrorCode.FILE_IMPORT_REJECTED);
+            }
+        }
+    }
+
+    private static boolean isBlockedAddress(InetAddress address) {
+        if (address.isAnyLocalAddress()
+            || address.isLoopbackAddress()
+            || address.isLinkLocalAddress()
+            || address.isSiteLocalAddress()
+            || address.isMulticastAddress()) {
+            return true;
+        }
+        byte[] raw = address.getAddress();
+        if (raw.length == 16 && isIpv6UniqueLocal(raw)) {
+            return true;
+        }
+        if (raw.length == 4 && isCloudMetadataIpv4(raw)) {
+            return true;
+        }
+
+        return raw.length == 16 && isIpv4Mapped(raw) && isCloudMetadataIpv4(new byte[]{raw[12], raw[13], raw[14], raw[15]});
+    }
+
+    private static boolean isIpv6UniqueLocal(byte[] raw) {
+        return (raw[0] & 0xfe) == 0xfc;
+    }
+
+    private static boolean isCloudMetadataIpv4(byte[] raw) {
+        // 云厂商元数据地址：169.254.169.254、100.100.100.200
+        return (raw[0] == (byte) 169 && raw[1] == (byte) 254 && raw[2] == (byte) 169 && raw[3] == (byte) 254)
+            || (raw[0] == 100 && raw[1] == 100 && raw[2] == 100 && raw[3] == (byte) 200);
+    }
+
+    private static boolean isIpv4Mapped(byte[] raw) {
+        for (int i = 0; i < 10; i++) {
+            if (raw[i] != 0) {
+                return false;
+            }
+        }
+        return raw[10] == (byte) 0xff && raw[11] == (byte) 0xff;
+    }
+
+    private static void closeQuietly(@Nullable InputStream stream) {
+        if (Objects.isNull(stream)) {
+            return;
+        }
+        try {
+            stream.close();
+        } catch (IOException ignored) {
+            // ignore
+        }
+    }
+
+    void setImportHttp(Function<URI, ImportHttpResult> importHttp) {
+        this.importHttp = importHttp;
     }
 
     private static String digestHex(InputStream content) throws IOException {
@@ -540,7 +868,7 @@ public class FileObjectServiceImpl implements FileObjectService {
     }
 
     private FileObjectPo newFileObject(Long organId, String fileKey, String name, String contentType,
-                                       long size, String sha256, String storage, String storagePath,
+                                       long size, String sha256, @Nullable Long storageId, String storagePath,
                                        byte publicFlag, String source) {
         FileObjectPo entity = new FileObjectPo();
         entity.setId(idGenerator.generateId());
@@ -551,8 +879,11 @@ public class FileObjectServiceImpl implements FileObjectService {
         entity.setContentType(contentType);
         entity.setSize(size);
         entity.setSha256(sha256);
-        entity.setStorage(storage);
+        entity.setStorageId(storageId);
         entity.setStoragePath(storagePath);
+        entity.setRetention(Objects.isNull(storageId)
+            ? FileRetention.TRANSIENT.name()
+            : FileRetention.PERSISTENT.name());
         entity.setPublicFlag(publicFlag);
         entity.setSource(source);
         LocalDateTime now = Moments.now();
@@ -687,6 +1018,18 @@ public class FileObjectServiceImpl implements FileObjectService {
     }
 
     record UploadToken(Long organId, @Nullable Long userId, String fileKey, String storagePath,
-                       String storage, String uploadId, long expires, String name, long size) {
+                       @Nullable Long storageId, String uploadId, long expires, String name, long size) {
+    }
+
+    /**
+     * 导入 HTTP 响应（测试可构造）。
+     *
+     * @param status        状态码
+     * @param location      重定向地址
+     * @param contentLength Content-Length，未知时为 null
+     * @param body          响应体
+     */
+    record ImportHttpResult(int status, @Nullable String location, @Nullable Long contentLength,
+                            @Nullable InputStream body) {
     }
 }
