@@ -32,6 +32,7 @@ public interface FileObjectConverter {
      * 自动将 createTime 和 updateTime 从 {@link LocalDateTime} 转换为 {@link String}
      */
     @Mapping(target = "id", source = "id")
+    @Mapping(target = "expireTime", ignore = true)
     @Mapping(target = "createTime", source = "createTime", qualifiedByName = "localDateTimeToString")
     @Mapping(target = "updateTime", source = "updateTime", qualifiedByName = "localDateTimeToString")
     FileObjectVo po2vo(FileObjectPo po);

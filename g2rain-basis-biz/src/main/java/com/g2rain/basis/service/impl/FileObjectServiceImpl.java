@@ -171,7 +171,7 @@ public class FileObjectServiceImpl implements FileObjectService {
     public List<FileObjectVo> selectList(FileObjectSelectDto selectDto) {
         return fileObjectDao.selectList(selectDto)
             .stream()
-            .map(FileObjectConverter.INSTANCE::po2vo)
+            .map(this::toVoWithExpireTime)
             .toList();
     }
 
@@ -182,9 +182,20 @@ public class FileObjectServiceImpl implements FileObjectService {
         );
         List<FileObjectVo> result = page.getResult()
             .stream()
-            .map(FileObjectConverter.INSTANCE::po2vo)
+            .map(this::toVoWithExpireTime)
             .toList();
         return PageData.of(page.getPageNum(), page.getPageSize(), page.getTotal(), result);
+    }
+
+    /**
+     * Po 转 Vo，并为暂存文件填入到期时间（createTime + workspace.ttl）。
+     */
+    private FileObjectVo toVoWithExpireTime(FileObjectPo po) {
+        FileObjectVo vo = FileObjectConverter.INSTANCE.po2vo(po);
+        if (FileRetention.TRANSIENT.name().equals(po.getRetention()) && Objects.nonNull(po.getCreateTime())) {
+            vo.setExpireTime(po.getCreateTime().plus(fileProperties.getWorkspace().getTtl()));
+        }
+        return vo;
     }
 
     /**

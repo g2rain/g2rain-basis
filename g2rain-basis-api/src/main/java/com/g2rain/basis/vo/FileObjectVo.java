@@ -1,14 +1,18 @@
 package com.g2rain.basis.vo;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import com.g2rain.common.model.BaseVo;
 import io.swagger.v3.oas.annotations.media.Schema;
+import org.jspecify.annotations.Nullable;
 
 import com.g2rain.common.json.ConditionalJsonIgnore;
 import com.g2rain.common.json.AdminCompanyCondition;
+
+import java.time.LocalDateTime;
 
 /**
  * 文件库返回VO
@@ -77,6 +81,14 @@ public class FileObjectVo extends BaseVo {
      */
     @Schema(description = "保留方式[TRANSIENT:暂存（工作区，到期清理）, PERSISTENT:持久（租户存储）]")
     private String retention;
+
+    /**
+     * 到期时间；暂存文件为 createTime + workspace.ttl，持久文件为空
+     */
+    @Nullable
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    @Schema(description = "到期时间；暂存文件为 createTime + workspace.ttl，持久文件为空")
+    private LocalDateTime expireTime;
 
     /**
      * 公开标识[0:否, 1:是]；公开后可经公开地址免登录访问

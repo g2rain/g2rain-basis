@@ -7,6 +7,7 @@ import com.g2rain.basis.dao.FileStorageDao;
 import com.g2rain.basis.dao.po.FileObjectPo;
 import com.g2rain.basis.dao.po.FileStoragePo;
 import com.g2rain.basis.dto.FileImportDto;
+import com.g2rain.basis.dto.FileObjectSelectDto;
 import com.g2rain.basis.dto.FileTransferDto;
 import com.g2rain.basis.dto.FileUploadCompleteDto;
 import com.g2rain.basis.dto.FileUploadInitDto;
@@ -201,6 +202,29 @@ class FileObjectServiceImplFileTest {
                 () -> service.upload(file, null, null, null, TENANT_STORAGE_ID));
             assertEquals(BasisErrorCode.FILE_STORAGE_UNAVAILABLE.code(), missing.getErrorCode());
         });
+    }
+
+    @Test
+    void selectList_shouldFillExpireTimeForTransientOnly() {
+        LocalDateTime createTime = LocalDateTime.of(2026, 1, 1, 12, 0);
+        fileProperties.getWorkspace().setTtl(Duration.ofDays(30));
+
+        FileObjectPo transientPo = new FileObjectPo();
+        transientPo.setId(1L);
+        transientPo.setRetention(FileRetention.TRANSIENT.name());
+        transientPo.setCreateTime(createTime);
+
+        FileObjectPo persistentPo = new FileObjectPo();
+        persistentPo.setId(2L);
+        persistentPo.setRetention(FileRetention.PERSISTENT.name());
+        persistentPo.setStorageId(TENANT_STORAGE_ID);
+        persistentPo.setCreateTime(createTime);
+
+        when(fileObjectDao.selectList(any())).thenReturn(List.of(transientPo, persistentPo));
+
+        List<FileObjectVo> vos = service.selectList(new FileObjectSelectDto());
+        assertEquals(createTime.plusDays(30), vos.get(0).getExpireTime());
+        assertNull(vos.get(1).getExpireTime());
     }
 
     @Test
