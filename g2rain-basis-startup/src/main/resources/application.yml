@@ -110,7 +110,7 @@ g2rain:
       max-size: 10MB
       link-ttl: 1h
       public-max-age: 7d
-      base-url: /basis
+      base-url: /api/basis
       max-batch: 200
       multipart:
         max-size: 2GB
