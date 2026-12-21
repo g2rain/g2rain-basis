@@ -14,8 +14,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
@@ -52,6 +54,7 @@ class AuthorityServiceImplSessionApiPermissionsTest {
     void getSessionApiPermissions_member_shouldReturnOrganScopedIdsAndVersion() {
         AuthorityApiEndpointPo api = new AuthorityApiEndpointPo();
         api.setId(101L);
+        api.setApplicationId(1001L);
         when(resourceApiDao.listAuthorizedApisBySessionTypeAndOrgan(SessionType.MEMBER.name(), 10001L))
             .thenReturn(List.of(api));
         when(sessionPermSyncService.currentVersion(SessionType.MEMBER, 10001L)).thenReturn(15L);
@@ -60,9 +63,10 @@ class AuthorityServiceImplSessionApiPermissionsTest {
         assertEquals(SessionType.MEMBER.name(), vo.getSessionType());
         assertEquals(10001L, vo.getOrganId());
         assertEquals(15L, vo.getVersion());
-        assertEquals(List.of(101L), vo.getApiIds());
+        assertEquals(Map.of(1001L, List.of(101L)), vo.getAppApiIds());
+        assertNull(vo.getApiIds());
         verify(resourceApiDao).listAuthorizedApisBySessionTypeAndOrgan(SessionType.MEMBER.name(), 10001L);
-        assertEquals(null, vo.getEntryIds());
+        assertNull(vo.getEntryIds());
     }
 
     @Test
@@ -75,6 +79,7 @@ class AuthorityServiceImplSessionApiPermissionsTest {
     void getSessionApiPermissions_anonymous_shouldReturnApiIdsAndActiveEntryIds() {
         AuthorityApiEndpointPo api = new AuthorityApiEndpointPo();
         api.setId(301L);
+        api.setApplicationId(1001L);
         when(resourceApiDao.listAuthorizedApisBySessionTypeAndOrgan(SessionType.ANONYMOUS.name(), 10001L))
             .thenReturn(List.of(api));
         AnonymousEntryPo entry = new AnonymousEntryPo();
@@ -88,7 +93,8 @@ class AuthorityServiceImplSessionApiPermissionsTest {
         assertEquals(SessionType.ANONYMOUS.name(), vo.getSessionType());
         assertEquals(10001L, vo.getOrganId());
         assertEquals(3L, vo.getVersion());
-        assertEquals(List.of(301L), vo.getApiIds());
+        assertEquals(Map.of(1001L, List.of(301L)), vo.getAppApiIds());
+        assertNull(vo.getApiIds());
         assertEquals(List.of(401L), vo.getEntryIds());
     }
 

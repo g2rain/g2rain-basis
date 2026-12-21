@@ -13,20 +13,20 @@ import com.g2rain.basis.dao.ResourceMenuDao;
 import com.g2rain.basis.dao.ResourcePageDao;
 import com.g2rain.basis.dao.ResourcePageElementDao;
 import com.g2rain.basis.dao.RoleControlUnitRelationDao;
+import com.g2rain.basis.dao.po.AnonymousEntryPo;
 import com.g2rain.basis.dao.po.AuthorityApiEndpointPo;
 import com.g2rain.basis.dao.po.AuthorityPageElementPo;
 import com.g2rain.basis.dao.po.CountRoleControlUnitPo;
 import com.g2rain.basis.dao.po.ResourceMenuPo;
 import com.g2rain.basis.dao.po.ResourcePagePo;
-import com.g2rain.basis.dao.po.AnonymousEntryPo;
 import com.g2rain.basis.dto.AnonymousEntrySelectDto;
 import com.g2rain.basis.dto.ApplicationSelectDto;
 import com.g2rain.basis.enums.BasisErrorCode;
 import com.g2rain.basis.enums.EntryStatus;
 import com.g2rain.basis.service.ApplicationService;
 import com.g2rain.basis.service.AuthorityService;
-import com.g2rain.basis.service.SessionPermSyncService;
 import com.g2rain.basis.service.PassportService;
+import com.g2rain.basis.service.SessionPermSyncService;
 import com.g2rain.basis.service.UserService;
 import com.g2rain.basis.vo.ApplicationScopeVo;
 import com.g2rain.basis.vo.ApplicationVo;
@@ -47,7 +47,6 @@ import com.g2rain.common.utils.Asserts;
 import com.g2rain.common.utils.Collections;
 import com.g2rain.common.web.PrincipalContextHolder;
 import jakarta.annotation.Resource;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -79,7 +78,6 @@ import java.util.stream.Collectors;
  *
  * @author Alpha
  */
-@Slf4j
 @Service
 public class AuthorityServiceImpl implements AuthorityService {
 
@@ -216,6 +214,11 @@ public class AuthorityServiceImpl implements AuthorityService {
      */
     @Override
     public AuthorityResourceVo getResourcePermissions() {
+        SessionType sessionType = PrincipalContextHolder.getSessionType();
+        if (Objects.nonNull(sessionType) && SessionPermSyncService.isOrganScoped(sessionType.name())) {
+            return getOrganScopedResourcePermissions(sessionType);
+        }
+
         Long userId = PrincipalContextHolder.getUserId();
         Long applicationId = PrincipalContextHolder.getApplicationId();
         boolean isDefaultMain = applicationService.hasLandingApplication(applicationId);
@@ -233,6 +236,29 @@ public class AuthorityServiceImpl implements AuthorityService {
             .stream().map(ResourceApiConverter.INSTANCE::po2authVo).toList();
 
         // 构建权限集合
+        return new AuthorityResourceVo(pages, elements, apiEndpoints);
+    }
+
+    /**
+     * MEMBER / ANONYMOUS：按机构 + 当前应用 + 会话类型查询已开通资源。
+     */
+    private AuthorityResourceVo getOrganScopedResourcePermissions(SessionType sessionType) {
+        Long organId = PrincipalContextHolder.getOrganId();
+        Long applicationId = PrincipalContextHolder.getApplicationId();
+        String typeName = sessionType.name();
+
+        List<AuthorityPageVo> pages = resourcePageDao
+            .listSessionPages(typeName, organId, applicationId)
+            .stream().map(ResourcePageConverter.INSTANCE::po2authVo).toList();
+
+        List<AuthorityPageElementVo> elements = resourcePageElementDao
+            .listSessionPageElements(typeName, organId, applicationId)
+            .stream().map(ResourcePageElementConverter.INSTANCE::po2authVo).toList();
+
+        List<AuthorityApiEndpointVo> apiEndpoints = resourceApiDao
+            .listSessionApis(typeName, organId, applicationId)
+            .stream().map(ResourceApiConverter.INSTANCE::po2authVo).toList();
+
         return new AuthorityResourceVo(pages, elements, apiEndpoints);
     }
 
@@ -323,11 +349,15 @@ public class AuthorityServiceImpl implements AuthorityService {
 
         if (SessionPermSyncService.isOrganScoped(type.name())) {
             Asserts.isTrue(Objects.nonNull(organId) && organId > 0, SystemErrorCode.PARAM_VAL_INVALID, "organId");
-            List<Long> apiIds = resourceApiDao.listAuthorizedApisBySessionTypeAndOrgan(type.name(), organId).stream()
-                .map(AuthorityApiEndpointPo::getId)
-                .toList();
+            Map<Long, List<Long>> appApiIds = resourceApiDao
+                .listAuthorizedApisBySessionTypeAndOrgan(type.name(), organId).stream()
+                .filter(po -> Objects.nonNull(po.getApplicationId()))
+                .collect(Collectors.groupingBy(
+                    AuthorityApiEndpointPo::getApplicationId,
+                    Collectors.mapping(AuthorityApiEndpointPo::getId, Collectors.toList())
+                ));
             vo.setOrganId(organId);
-            vo.setApiIds(apiIds);
+            vo.setAppApiIds(appApiIds);
             vo.setVersion(sessionPermSyncService.currentVersion(type, organId));
             if (SessionType.isAnonymous(type)) {
                 vo.setEntryIds(listActiveEntryIds(organId));
@@ -374,7 +404,7 @@ public class AuthorityServiceImpl implements AuthorityService {
         ApplicationSelectDto appSelectDto = new ApplicationSelectDto();
         appSelectDto.setIds(applicationIds);
         Map<Long, ApplicationVo> id2app = applicationService.selectList(appSelectDto).stream()
-            .collect(Collectors.toMap(ApplicationVo::getId, Function.identity(), (e1, e2) -> e1));
+            .collect(Collectors.toMap(ApplicationVo::getId, Function.identity(), (e1, _) -> e1));
 
         // 扁平 VO 转换，顺序保持原有
         List<AuthorityMenuVo> flatMenus = menus.stream().map(menu -> {

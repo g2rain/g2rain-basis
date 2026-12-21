@@ -132,7 +132,17 @@ public interface ResourceApiDao {
      *
      * @param sessionType 会话主体类型
      * @param organId     机构 ID
-     * @return 接口地址列表
+     * @return 接口地址列表（含 applicationId，供按应用分组）
      */
     List<AuthorityApiEndpointPo> listAuthorizedApisBySessionTypeAndOrgan(@Param("sessionType") String sessionType, @Param("organId") Long organId);
+
+    /**
+     * 按会话主体类型、机构与应用查询已开通控制单元关联的 API。
+     *
+     * @param sessionType   会话主体类型
+     * @param organId       机构 ID
+     * @param applicationId 应用 ID
+     * @return 接口地址列表
+     */
+    List<AuthorityApiEndpointPo> listSessionApis(@Param("sessionType") String sessionType, @Param("organId") Long organId, @Param("applicationId") Long applicationId);
 }

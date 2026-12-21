@@ -107,4 +107,14 @@ public interface ResourcePageElementDao {
      * @return 常驻页面元素列表
      */
     List<AuthorityPageElementPo> listAuthorizedPageElementsWithLanding(Long applicationId);
+
+    /**
+     * 按会话主体类型、机构与应用查询已开通控制单元关联的页面元素。
+     *
+     * @param sessionType   会话主体类型
+     * @param organId       机构 ID
+     * @param applicationId 应用 ID
+     * @return 页面元素列表（状态取 curr.status）
+     */
+    List<AuthorityPageElementPo> listSessionPageElements(@Param("sessionType") String sessionType, @Param("organId") Long organId, @Param("applicationId") Long applicationId);
 }

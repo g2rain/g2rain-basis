@@ -20,6 +20,11 @@ public class AuthorityApiEndpointPo {
     private Long id;
 
     /**
+     * 控制单元所属应用 ID（机构级会话权限快照分组用）
+     */
+    private Long applicationId;
+
+    /**
      * 接口名称
      */
     private String apiName;

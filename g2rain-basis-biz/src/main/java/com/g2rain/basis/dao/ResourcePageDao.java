@@ -106,4 +106,14 @@ public interface ResourcePageDao {
      * @return 常驻页面列表
      */
     List<ResourcePagePo> listAuthorizedPagesWithLanding(Long applicationId);
+
+    /**
+     * 按会话主体类型、机构与应用查询已开通控制单元关联的页面。
+     *
+     * @param sessionType   会话主体类型
+     * @param organId       机构 ID
+     * @param applicationId 应用 ID
+     * @return 页面列表
+     */
+    List<ResourcePagePo> listSessionPages(@Param("sessionType") String sessionType, @Param("organId") Long organId, @Param("applicationId") Long applicationId);
 }
