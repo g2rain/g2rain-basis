@@ -512,7 +512,7 @@ IdpEnterpriseApplicationAuthorizationClient
 - **员工扫码登录（USER）**：登录闸门，必须 resolve 成功。
 - **已登录绑定**：`POST /passport_idp_binding/bind`。
 - **租户通讯录同步**：按 `idpType + enterpriseId` 解析 Organ。
-- **租户开通**：仅 IdP 管理员；`provision_account` 一律经 IAM `verify_create_organ`。
+- **租户开通**：绑定了企微/钉钉的账号须经 IAM `verify_create_organ` 校验管理员资格；未绑定的注册账号可直接创建机构。
 
 企业微信 Suite 安装授权成功**不会**自动创建 `idp_enterprise_organ`。
 
