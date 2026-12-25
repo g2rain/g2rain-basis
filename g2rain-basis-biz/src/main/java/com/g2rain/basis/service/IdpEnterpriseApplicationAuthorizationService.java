@@ -5,6 +5,7 @@ import com.g2rain.basis.dto.IdpEnterpriseApplicationAuthorizationResolveRequest;
 import com.g2rain.basis.dto.IdpEnterpriseApplicationAuthorizationRevokeDto;
 import com.g2rain.basis.dto.IdpEnterpriseApplicationAuthorizationSelectDto;
 import com.g2rain.basis.dto.IdpEnterpriseApplicationAuthorizationUpsertDto;
+import com.g2rain.basis.vo.IdpEnterpriseApplicationAuthorizationCredentialVo;
 import com.g2rain.basis.vo.IdpEnterpriseApplicationAuthorizationResolveVo;
 import com.g2rain.basis.vo.IdpEnterpriseApplicationAuthorizationVo;
 import com.g2rain.common.model.PageData;
@@ -28,5 +29,8 @@ public interface IdpEnterpriseApplicationAuthorizationService {
     int revoke(IdpEnterpriseApplicationAuthorizationRevokeDto dto);
 
     IdpEnterpriseApplicationAuthorizationResolveVo resolve(
+        IdpEnterpriseApplicationAuthorizationResolveRequest request);
+
+    IdpEnterpriseApplicationAuthorizationCredentialVo credential(
         IdpEnterpriseApplicationAuthorizationResolveRequest request);
 }

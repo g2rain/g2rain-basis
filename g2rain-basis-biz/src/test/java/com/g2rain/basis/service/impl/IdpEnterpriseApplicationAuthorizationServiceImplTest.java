@@ -3,9 +3,12 @@ package com.g2rain.basis.service.impl;
 import com.g2rain.basis.dao.IdpEnterpriseApplicationAuthorizationDao;
 import com.g2rain.basis.dao.po.IdpEnterpriseApplicationAuthorizationPo;
 import com.g2rain.basis.dto.IdpEnterpriseApplicationAuthorizationDto;
+import com.g2rain.basis.dto.IdpEnterpriseApplicationAuthorizationResolveRequest;
 import com.g2rain.basis.dto.IdpEnterpriseApplicationAuthorizationRevokeDto;
 import com.g2rain.basis.dto.IdpEnterpriseApplicationAuthorizationSelectDto;
 import com.g2rain.basis.dto.IdpEnterpriseApplicationAuthorizationUpsertDto;
+import com.g2rain.basis.vo.IdpEnterpriseApplicationAuthorizationCredentialVo;
+import com.g2rain.basis.vo.IdpEnterpriseApplicationAuthorizationResolveVo;
 import com.g2rain.basis.vo.IdpEnterpriseApplicationAuthorizationVo;
 import com.g2rain.common.exception.BusinessException;
 import com.g2rain.common.id.IdGenerator;
@@ -15,6 +18,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -121,6 +125,81 @@ class IdpEnterpriseApplicationAuthorizationServiceImplTest {
         dto.setCredentialCiphertext("cipher");
 
         assertThrows(BusinessException.class, () -> service.save(dto));
+    }
+
+    @Test
+    void credentialReturnsCiphertextWhenActive() {
+        IdpEnterpriseApplicationAuthorizationDao dao =
+            mock(IdpEnterpriseApplicationAuthorizationDao.class);
+        when(dao.selectList(any())).thenReturn(List.of(activeEntity()));
+        IdpEnterpriseApplicationAuthorizationServiceImpl service = serviceWith(dao);
+
+        IdpEnterpriseApplicationAuthorizationCredentialVo result =
+            service.credential(resolveRequest("THIRD_PARTY"));
+
+        assertNotNull(result);
+        assertEquals("cipher", result.getCredentialCiphertext());
+        assertEquals("key-1", result.getCredentialKeyId());
+    }
+
+    @Test
+    void credentialReturnsEmptyWhenRevoked() {
+        IdpEnterpriseApplicationAuthorizationPo entity = activeEntity();
+        entity.setAuthorizationStatus("REVOKED");
+        IdpEnterpriseApplicationAuthorizationDao dao =
+            mock(IdpEnterpriseApplicationAuthorizationDao.class);
+        when(dao.selectList(any())).thenReturn(List.of(entity));
+
+        assertNull(serviceWith(dao).credential(resolveRequest("THIRD_PARTY")));
+    }
+
+    @Test
+    void credentialReturnsEmptyWhenBindModeMismatch() {
+        IdpEnterpriseApplicationAuthorizationDao dao =
+            mock(IdpEnterpriseApplicationAuthorizationDao.class);
+        when(dao.selectList(any())).thenReturn(List.of(activeEntity()));
+
+        assertNull(serviceWith(dao).credential(resolveRequest("INTERNAL")));
+    }
+
+    @Test
+    void resolveStillOmitsCiphertext() {
+        IdpEnterpriseApplicationAuthorizationDao dao =
+            mock(IdpEnterpriseApplicationAuthorizationDao.class);
+        when(dao.selectList(any())).thenReturn(List.of(activeEntity()));
+
+        IdpEnterpriseApplicationAuthorizationResolveVo result =
+            serviceWith(dao).resolve(resolveRequest("THIRD_PARTY"));
+
+        assertNotNull(result);
+        assertEquals("ACTIVE", result.getAuthorizationStatus());
+        assertEquals("corp", result.getEnterpriseId());
+    }
+
+    private static IdpEnterpriseApplicationAuthorizationPo activeEntity() {
+        IdpEnterpriseApplicationAuthorizationPo entity =
+            new IdpEnterpriseApplicationAuthorizationPo();
+        entity.setId(1L);
+        entity.setIdpType("WECHAT_WORK");
+        entity.setBindMode("THIRD_PARTY");
+        entity.setIdpApplicationCode("suite");
+        entity.setEnterpriseId("corp");
+        entity.setInstalledApplicationId("agent");
+        entity.setAuthorizationStatus("ACTIVE");
+        entity.setCredentialCiphertext("cipher");
+        entity.setCredentialKeyId("key-1");
+        return entity;
+    }
+
+    private static IdpEnterpriseApplicationAuthorizationResolveRequest resolveRequest(
+        String bindMode) {
+        IdpEnterpriseApplicationAuthorizationResolveRequest request =
+            new IdpEnterpriseApplicationAuthorizationResolveRequest();
+        request.setIdpType("WECHAT_WORK");
+        request.setBindMode(bindMode);
+        request.setIdpApplicationCode("suite");
+        request.setEnterpriseId("corp");
+        return request;
     }
 
     private static IdpEnterpriseApplicationAuthorizationServiceImpl serviceWith(

@@ -12,6 +12,7 @@ import com.g2rain.basis.enums.IdpApplicationAuthorizationStatus;
 import com.g2rain.basis.enums.IdpBindMode;
 import com.g2rain.basis.enums.IdpType;
 import com.g2rain.basis.service.IdpEnterpriseApplicationAuthorizationService;
+import com.g2rain.basis.vo.IdpEnterpriseApplicationAuthorizationCredentialVo;
 import com.g2rain.basis.vo.IdpEnterpriseApplicationAuthorizationResolveVo;
 import com.g2rain.basis.vo.IdpEnterpriseApplicationAuthorizationVo;
 import com.g2rain.common.exception.BusinessException;
@@ -168,6 +169,27 @@ public class IdpEnterpriseApplicationAuthorizationServiceImpl
         result.setEnterpriseId(entity.getEnterpriseId());
         result.setInstalledApplicationId(entity.getInstalledApplicationId());
         result.setAuthorizationStatus(entity.getAuthorizationStatus());
+        return result;
+    }
+
+    @Override
+    public IdpEnterpriseApplicationAuthorizationCredentialVo credential(
+        IdpEnterpriseApplicationAuthorizationResolveRequest request) {
+        String bindMode = normalizeBindMode(request.getBindMode());
+        IdpEnterpriseApplicationAuthorizationPo entity =
+            find(request.getIdpType(), request.getIdpApplicationCode(),
+                request.getEnterpriseId());
+        if (entity == null
+            || !bindMode.equals(entity.getBindMode())
+            || !IdpApplicationAuthorizationStatus.ACTIVE.name()
+                .equals(entity.getAuthorizationStatus())
+            || Strings.isBlank(entity.getCredentialCiphertext())) {
+            return null;
+        }
+        IdpEnterpriseApplicationAuthorizationCredentialVo result =
+            new IdpEnterpriseApplicationAuthorizationCredentialVo();
+        result.setCredentialCiphertext(entity.getCredentialCiphertext());
+        result.setCredentialKeyId(entity.getCredentialKeyId());
         return result;
     }
 

@@ -4,6 +4,7 @@ import com.g2rain.basis.dto.IdpEnterpriseApplicationAuthorizationResolveRequest;
 import com.g2rain.basis.dto.IdpEnterpriseApplicationAuthorizationRevokeDto;
 import com.g2rain.basis.dto.IdpEnterpriseApplicationAuthorizationSelectDto;
 import com.g2rain.basis.dto.IdpEnterpriseApplicationAuthorizationUpsertDto;
+import com.g2rain.basis.vo.IdpEnterpriseApplicationAuthorizationCredentialVo;
 import com.g2rain.basis.vo.IdpEnterpriseApplicationAuthorizationResolveVo;
 import com.g2rain.basis.vo.IdpEnterpriseApplicationAuthorizationVo;
 import com.g2rain.common.model.PageData;
@@ -44,5 +45,10 @@ public interface IdpEnterpriseApplicationAuthorizationApi {
     @PostExchange("/internal/idp/enterprise-application-authorization/resolve")
     @Operation(summary = "服务间解析企业应用授权", hidden = true)
     Result<IdpEnterpriseApplicationAuthorizationResolveVo> resolve(
+        @RequestBody @Validated IdpEnterpriseApplicationAuthorizationResolveRequest request);
+
+    @PostExchange("/internal/idp/enterprise-application-authorization/credential")
+    @Operation(summary = "服务间读取企业应用授权凭证密文", hidden = true)
+    Result<IdpEnterpriseApplicationAuthorizationCredentialVo> credential(
         @RequestBody @Validated IdpEnterpriseApplicationAuthorizationResolveRequest request);
 }
